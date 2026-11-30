@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve retired admin logo files while another routed Service database still
+  references them.
+
 - Retry Minecraft status after 2.5 seconds when systemd reports an active unit
   but the game port probe cannot confirm readiness.
 

@@ -127,9 +127,10 @@ too to participate in conflict detection.
 
 Single-service and quick-edit submissions load rows, check revisions and save
 on the database selected by the service write router. Single-service edits
-also validate name uniqueness and handle logo retirement and failed uploads on
-that alias. Adding a service or submitting a save-as-new request uses the same
-write database for name uniqueness, the new row and failed-upload cleanup.
+also validate name uniqueness and clean up failed uploads on that alias.
+Logo retirement starts after that writer commits. Adding a service or
+submitting a save-as-new request uses the same write database for name
+uniqueness, the new row and failed-upload cleanup.
 Opening the change page or list follows the read router. If the
 page shows an older revision from a replica, the writer rejects the submission
 as a conflict.
@@ -165,8 +166,8 @@ or logo cleanup. Reload and open Delete again to inspect and confirm the current
 service. Pages opened before this protection was deployed must also be reloaded.
 The deletion transaction claims the revision and deletes the service on the
 database bound to the confirmation. Logo retirement waits for that database to
-commit and checks for references there. Normal saves must advance `updated_at`,
-as described for editing above.
+commit and checks shared storage ownership before deleting a file. Normal saves
+must advance `updated_at`, as described for editing above.
 
 **Bulk deletion**:
 1. Check boxes next to services
@@ -195,11 +196,14 @@ actual-byte checks and their scope.
 Replacing or clearing a logo, or deleting services individually or in bulk,
 retires the old uploaded file after the database transaction commits. The file
 is kept if any Service still references its storage name at cleanup time.
-Cleanup checks all distinct, nonempty logo names in a confirmed selection in one
-database query. If that query fails, cleanup falls back to checking each logo
-individually. A failed reference check leaves that file in storage. The admin
-attempts to log failed checks and deletions and continues with the other files
-even if logging raises.
+Cleanup checks the operation's write database and every other configured alias
+where the Django router allows Service migrations. For setups with read replicas
+or unrelated databases, use the router's `allow_migrate` rule to exclude aliases
+that do not own Service rows. Cleanup checks all distinct, nonempty logo names
+in one query per eligible alias. If a query fails, cleanup checks each logo
+individually on that alias. A failed reference check leaves that file in storage.
+The admin attempts to log failed checks and deletions and continues with the
+other files even if logging raises.
 Migration `0021_service_logo_file_index` adds a non-unique index for both lookups.
 Multiple services can share the same exact storage name.
 Rolled-back admin changes preserve the old file; replacement uploads remain

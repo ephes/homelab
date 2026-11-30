@@ -1,4 +1,4 @@
-"""Admin logo ownership follows the routed write database, never default rows."""
+"""Admin logo ownership across routed databases sharing the same storage."""
 
 import os
 from contextlib import contextmanager
@@ -28,6 +28,11 @@ class SecondaryServiceRouter:
     def db_for_write(self, model, **hints):
         return "secondary" if model is Service else None
 
+    def allow_migrate(self, db, app_label, model_name=None, **hints):
+        if app_label == "core" and model_name == "service":
+            return db == "secondary"
+        return None
+
 
 @pytest.fixture(autouse=True)
 def routed_services(settings):
@@ -46,6 +51,31 @@ def change_data(service):
 
 def default_rows():
     return list(Service.objects.using("default").order_by("pk").values())
+
+
+def test_retirement_preserves_logo_until_both_writers_release_it(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    settings.DATABASE_ROUTERS = []
+    first = Service.objects.using("default").create(
+        name="First writer", logo_file=SimpleUploadedFile("shared.svg", b"logo")
+    )
+    name, storage = first.logo_file.name, first.logo_file.storage
+    second = Service.objects.using("secondary").create(name="Second writer", logo_file=name)
+    service_admin = admin.site._registry[Service]
+
+    with transaction.atomic(using="default"):
+        service_admin.delete_model(None, first)
+        assert storage.exists(name)
+    assert not Service.objects.using("default").filter(logo_file=name).exists()
+    assert Service.objects.using("secondary").filter(pk=second.pk, logo_file=name).exists()
+    with storage.open(name, "rb") as logo:
+        assert logo.read() == b"logo"
+
+    with transaction.atomic(using="secondary"):
+        service_admin.delete_model(None, second)
+        assert storage.exists(name)
+    assert not Service.objects.using("secondary").filter(logo_file=name).exists()
+    assert not storage.exists(name)
 
 
 def test_logo_inventory_finds_interrupted_allocation_on_writer(settings, tmp_path, monkeypatch):

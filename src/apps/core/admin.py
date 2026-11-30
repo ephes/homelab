@@ -8,7 +8,7 @@ from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.core import signing
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
-from django.db import router, transaction
+from django.db import connections, router, transaction
 from django.db.models import F
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -232,21 +232,26 @@ class ServiceAdmin(admin.ModelAdmin):
         storage = self.model._meta.get_field("logo_file").storage
 
         def cleanup():
-            logos = self.model.objects.using(using)
-            try:
-                # The bulk action bounds this lookup to MAX_DELETE_SERVICES.
-                referenced = set(
-                    logos.filter(logo_file__in=names).order_by().values_list("logo_file", flat=True).distinct()
-                )
-            except Exception:
-                # A failed batch must still check ownership for each file.
-                referenced = None
-                with suppress(Exception):
-                    logger.exception("Could not check references for retired service logos in bulk")
+            referenced = set()
+            fallback = []
+            for alias in connections:
+                # Always check the writer, plus aliases that can host Service rows.
+                if alias != using and not router.allow_migrate_model(alias, self.model):
+                    continue
+                logos = self.model.objects.using(alias)
+                try:
+                    # The bulk action bounds each lookup to MAX_DELETE_SERVICES.
+                    referenced.update(
+                        logos.filter(logo_file__in=names).order_by().values_list("logo_file", flat=True).distinct()
+                    )
+                except Exception:
+                    # A failed batch must still check ownership for each file on this alias.
+                    fallback.append(logos)
+                    with suppress(Exception):
+                        logger.exception("Could not check references for retired service logos on %s in bulk", alias)
             for name in names:
                 try:
-                    still_used = logos.filter(logo_file=name).exists() if referenced is None else name in referenced
-                    if not still_used:
+                    if name not in referenced and not any(logos.filter(logo_file=name).exists() for logos in fallback):
                         storage.delete(name)
                 except Exception:
                     with suppress(Exception):

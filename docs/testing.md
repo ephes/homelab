@@ -531,10 +531,12 @@ Single-service edit submissions use the model-level writer transaction.
 The split-router regression checks reader display, writer lookup,
 revision and name validation, and writer-only saves. An injected failure after
 the writer saves the row must roll it back and remove the staged logo.
-Default rows must remain unchanged. These checks preserve logo ownership on the
-writer alias. To check sensitivity, temporarily
-route retirement reference checks, on-commit registration or failed-upload
-reference checks to `default`: the corresponding tests must fail.
+Default rows must remain unchanged. The two-writer regression shares one file
+between both aliases and verifies that only the last retirement removes it.
+The single-writer cases verify that reader-only decoys do not protect retired
+files. To check sensitivity, temporarily restrict retirement to the operation
+alias or route on-commit registration or failed-upload reference checks to
+`default`. The corresponding tests must fail.
 
 `uv run pytest tests/core/test_admin_deletion.py` covers real single-service
 confirmation requests, stale URL/logo edits, missing/tampered/oversized tokens,
