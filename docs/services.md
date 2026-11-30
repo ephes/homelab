@@ -323,8 +323,9 @@ logo uploads and seed runs for a stable report, since an upload in progress may
 appear unreferenced until its transaction commits. The report skips entries
 that disappear before their metadata is read and queued subdirectories that
 disappear before they can be opened. The scan examines at most 10,000 directory
-entries. Exceeding the limit or encountering another storage or database error
-makes the report incomplete and produces an error without listing any files.
+entries. If a queued subdirectory has been replaced by the time it is opened,
+the inventory reports an incomplete scan without listing any files. Exceeding
+the limit or encountering another storage or database error has the same result.
 
 ## Icon Selection Guide
 

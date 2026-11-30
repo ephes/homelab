@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Mark service logo inventory incomplete when a queued subdirectory has been
+  replaced before it can be opened.
+
 - Continue service logo inventory when a queued subdirectory disappears before
   it can be opened.
 

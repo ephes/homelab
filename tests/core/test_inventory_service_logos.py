@@ -1,6 +1,5 @@
+import os
 from io import StringIO
-from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from django.core.management import call_command
@@ -93,12 +92,13 @@ def test_inventory_reads_all_references_in_one_query(db, logo_directory):
 def test_inventory_continues_when_a_file_disappears_before_stat(db, logo_directory, monkeypatch):
     partial = logo_directory / "partial.svg"
     (logo_directory / "orphan.svg").touch()
-    real_scandir = inventory_service_logos.os.scandir
+    real_scandir = os.scandir
+    directory_stat = logo_directory.stat()
     output = StringIO()
 
     class RetiringScan:
-        def __init__(self, path):
-            self.entries = real_scandir(path)
+        def __init__(self, entries):
+            self.entries = entries
 
         def __enter__(self):
             return self
@@ -112,7 +112,13 @@ def test_inventory_continues_when_a_file_disappears_before_stat(db, logo_directo
                     partial.unlink()
                 yield entry
 
-    monkeypatch.setattr(inventory_service_logos, "os", SimpleNamespace(scandir=RetiringScan))
+    def scandir(path):
+        entries = real_scandir(path)
+        if isinstance(path, int) and os.path.samestat(os.fstat(path), directory_stat):
+            return RetiringScan(entries)
+        return entries
+
+    monkeypatch.setattr(os, "scandir", scandir)
     call_command("inventory_service_logos", stdout=output)
 
     reported, summary = output.getvalue().splitlines()
@@ -124,15 +130,15 @@ def test_inventory_continues_when_a_file_disappears_before_stat(db, logo_directo
 def test_inventory_continues_when_a_queued_directory_disappears(db, logo_directory, monkeypatch):
     vanishing = logo_directory / "vanishing"
     vanishing.mkdir()
-    real_scandir = inventory_service_logos.os.scandir
+    real_open = os.open
     output = StringIO()
 
-    def scandir(path):
-        if Path(path) == vanishing:
+    def open_directory(path, flags, *args, **kwargs):
+        if path == vanishing:
             vanishing.rmdir()
-        return real_scandir(path)
+        return real_open(path, flags, *args, **kwargs)
 
-    monkeypatch.setattr(inventory_service_logos, "os", SimpleNamespace(scandir=scandir))
+    monkeypatch.setattr(os, "open", open_directory)
     call_command("inventory_service_logos", stdout=output)
 
     reported, summary = output.getvalue().splitlines()
@@ -144,16 +150,55 @@ def test_inventory_continues_when_a_queued_directory_disappears(db, logo_directo
 def test_inventory_refuses_to_report_when_a_queued_directory_is_unreadable(logo_directory, monkeypatch):
     unreadable = logo_directory / "unreadable"
     unreadable.mkdir()
-    real_scandir = inventory_service_logos.os.scandir
+    real_open = os.open
     output = StringIO()
 
-    def scandir(path):
-        if Path(path) == unreadable:
+    def open_directory(path, flags, *args, **kwargs):
+        if path == unreadable:
             raise PermissionError("cannot read queued directory")
-        return real_scandir(path)
+        return real_open(path, flags, *args, **kwargs)
 
-    monkeypatch.setattr(inventory_service_logos, "os", SimpleNamespace(scandir=scandir))
+    monkeypatch.setattr(os, "open", open_directory)
     with pytest.raises(CommandError, match="inventory incomplete: cannot read queued directory"):
         call_command("inventory_service_logos", stdout=output)
 
     assert output.getvalue() == ""
+
+
+def test_inventory_refuses_to_report_when_a_queued_directory_is_replaced(db, logo_directory, monkeypatch):
+    child = logo_directory / "child"
+    child.mkdir()
+    retired = logo_directory.parent / "retired"
+    incoming = logo_directory.parent / "incoming"
+    incoming.mkdir()
+    (incoming / "incoming.svg").touch()
+    real_open = os.open
+    output = StringIO()
+
+    def open_directory(path, flags, *args, **kwargs):
+        if path == child:
+            child.rename(retired)
+            incoming.rename(child)
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", open_directory)
+    with pytest.raises(CommandError, match="inventory incomplete: queued directory changed: .*child"):
+        call_command("inventory_service_logos", stdout=output)
+
+    assert output.getvalue() == ""
+    assert (child / "incoming.svg").is_file()
+    assert retired.is_dir()
+
+
+def test_inventory_reports_nested_files_with_their_full_storage_key(db, logo_directory):
+    nested = logo_directory / "child" / "nested"
+    nested.mkdir(parents=True)
+    (nested / "orphan.svg").touch()
+    output = StringIO()
+
+    call_command("inventory_service_logos", stdout=output)
+
+    first, second, summary = output.getvalue().splitlines()
+    assert first.startswith('"services/logos/child/nested/orphan.svg" age_seconds=')
+    assert second.startswith('"services/logos/partial.svg" age_seconds=')
+    assert summary == "2 of 2 service logo files unreferenced on default."

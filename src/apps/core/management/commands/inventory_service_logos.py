@@ -15,29 +15,41 @@ MAX_ENTRIES = 10_000
 
 def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
     files = {}
-    pending = [root]
+    pending = [(root, None)]
     scanned = 0
     while pending:
+        directory, expected = pending.pop()
+        flags = os.O_RDONLY | os.O_DIRECTORY
+        if expected is not None:
+            flags |= os.O_NOFOLLOW
         try:
-            entries = os.scandir(pending.pop())
+            descriptor = os.open(directory, flags)
         except FileNotFoundError:
             # The root may not exist yet, or a queued subdirectory may have disappeared.
             continue
-        with entries:
-            for entry in entries:
-                scanned += 1
-                if scanned > MAX_ENTRIES:
-                    raise CommandError(f"Service logo inventory incomplete: more than {MAX_ENTRIES} storage entries")
-                try:
-                    metadata = entry.stat(follow_symlinks=False)
-                except FileNotFoundError:
-                    # Admin cleanup can remove a logo after scandir yields it.
-                    continue
-                if stat.S_ISDIR(metadata.st_mode):
-                    pending.append(entry.path)
-                elif stat.S_ISREG(metadata.st_mode):
-                    name = Path(entry.path).relative_to(root).as_posix()
-                    files[f"{prefix}/{name}"] = metadata.st_mtime
+        try:
+            if expected is not None and not os.path.samestat(expected, os.fstat(descriptor)):
+                raise CommandError(f"Service logo inventory incomplete: queued directory changed: {directory}")
+            # Scan the directory whose identity was checked, even if its path moves again.
+            with os.scandir(descriptor) as entries:
+                for entry in entries:
+                    scanned += 1
+                    if scanned > MAX_ENTRIES:
+                        raise CommandError(
+                            f"Service logo inventory incomplete: more than {MAX_ENTRIES} storage entries"
+                        )
+                    try:
+                        metadata = entry.stat(follow_symlinks=False)
+                    except FileNotFoundError:
+                        # Admin cleanup can remove a logo after scandir yields it.
+                        continue
+                    if stat.S_ISDIR(metadata.st_mode):
+                        pending.append((directory / entry.name, metadata))
+                    elif stat.S_ISREG(metadata.st_mode):
+                        name = (directory / entry.name).relative_to(root).as_posix()
+                        files[f"{prefix}/{name}"] = metadata.st_mtime
+        finally:
+            os.close(descriptor)
     return files
 
 
