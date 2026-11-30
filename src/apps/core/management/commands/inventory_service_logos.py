@@ -15,15 +15,14 @@ MAX_ENTRIES = 10_000
 
 def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
     files = {}
-    try:
-        entries = os.scandir(root)
-    except FileNotFoundError:
-        # Before the first upload, the logo directory need not exist.
-        return files
-
-    pending = []
+    pending = [root]
     scanned = 0
-    while True:
+    while pending:
+        try:
+            entries = os.scandir(pending.pop())
+        except FileNotFoundError:
+            # The root may not exist yet, or a queued subdirectory may have disappeared.
+            continue
         with entries:
             for entry in entries:
                 scanned += 1
@@ -39,9 +38,7 @@ def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
                 elif stat.S_ISREG(metadata.st_mode):
                     name = Path(entry.path).relative_to(root).as_posix()
                     files[f"{prefix}/{name}"] = metadata.st_mtime
-        if not pending:
-            return files
-        entries = os.scandir(pending.pop())
+    return files
 
 
 class Command(BaseCommand):

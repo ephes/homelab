@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Continue service logo inventory when a queued subdirectory disappears before
+  it can be opened.
+
 - Keep reporting service logo inventory when a scanned file disappears before
   its metadata can be read.
 

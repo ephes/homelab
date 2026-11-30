@@ -321,10 +321,10 @@ the scan, then reads all logo references of each checked database in one query,
 so each database's reference check reflects a single snapshot on every backend. Pause
 logo uploads and seed runs for a stable report, since an upload in progress may
 appear unreferenced until its transaction commits. The report skips entries
-that disappear before their metadata is read. The scan examines at most 10,000
-directory entries. A missing queued subdirectory, an exceeded limit or another
-storage or database error makes the report incomplete and produces an error
-without listing any files.
+that disappear before their metadata is read and queued subdirectories that
+disappear before they can be opened. The scan examines at most 10,000 directory
+entries. Exceeding the limit or encountering another storage or database error
+makes the report incomplete and produces an error without listing any files.
 
 ## Icon Selection Guide
 
