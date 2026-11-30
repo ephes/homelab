@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep reporting service logo inventory when a scanned file disappears before
+  its metadata can be read.
+
 - Preserve retired admin logo files while another routed Service database still
   references them.
 

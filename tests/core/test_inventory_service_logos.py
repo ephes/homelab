@@ -1,4 +1,6 @@
 from io import StringIO
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from django.core.management import call_command
@@ -86,3 +88,53 @@ def test_inventory_reads_all_references_in_one_query(db, logo_directory):
     assert '"services/logos/third.svg"' not in reported
     assert reported[-2:] == ['"services/logos/partial.svg"', '"services/logos/second.svg"']
     assert lines[-1] == "602 of 604 service logo files unreferenced on default."
+
+
+def test_inventory_continues_when_a_file_disappears_before_stat(db, logo_directory, monkeypatch):
+    partial = logo_directory / "partial.svg"
+    (logo_directory / "orphan.svg").touch()
+    real_scandir = inventory_service_logos.os.scandir
+    output = StringIO()
+
+    class RetiringScan:
+        def __init__(self, path):
+            self.entries = real_scandir(path)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.entries.close()
+
+        def __iter__(self):
+            for entry in self.entries:
+                if entry.name == partial.name:
+                    partial.unlink()
+                yield entry
+
+    monkeypatch.setattr(inventory_service_logos, "os", SimpleNamespace(scandir=RetiringScan))
+    call_command("inventory_service_logos", stdout=output)
+
+    reported, summary = output.getvalue().splitlines()
+    assert reported.startswith('"services/logos/orphan.svg" age_seconds=')
+    assert summary == "1 of 1 service logo files unreferenced on default."
+    assert not partial.exists()
+
+
+def test_inventory_refuses_to_report_when_a_queued_directory_disappears(db, logo_directory, monkeypatch):
+    vanishing = logo_directory / "vanishing"
+    vanishing.mkdir()
+    real_scandir = inventory_service_logos.os.scandir
+    output = StringIO()
+
+    def scandir(path):
+        if Path(path) == vanishing:
+            vanishing.rmdir()
+        return real_scandir(path)
+
+    monkeypatch.setattr(inventory_service_logos, "os", SimpleNamespace(scandir=scandir))
+    with pytest.raises(CommandError, match="inventory incomplete: .*vanishing"):
+        call_command("inventory_service_logos", stdout=output)
+
+    assert output.getvalue() == ""
+    assert not vanishing.exists()

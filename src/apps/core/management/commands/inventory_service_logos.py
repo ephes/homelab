@@ -29,7 +29,11 @@ def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
                 scanned += 1
                 if scanned > MAX_ENTRIES:
                     raise CommandError(f"Service logo inventory incomplete: more than {MAX_ENTRIES} storage entries")
-                metadata = entry.stat(follow_symlinks=False)
+                try:
+                    metadata = entry.stat(follow_symlinks=False)
+                except FileNotFoundError:
+                    # Admin cleanup can remove a logo after scandir yields it.
+                    continue
                 if stat.S_ISDIR(metadata.st_mode):
                     pending.append(entry.path)
                 elif stat.S_ISREG(metadata.st_mode):
