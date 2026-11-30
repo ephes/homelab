@@ -25,6 +25,9 @@ deactivates the unit. The tile refreshes every 2.5 seconds during startup and
 shutdown and every 30 seconds in stable states. **Stoppen** asks for confirmation
 because stopping the server disconnects all players.
 
+If a status request or its response body stalls for 10 seconds, the tile shows
+**Unbekannt** and retries the status check after 30 seconds.
+
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
 | `MINECRAFT_CONTROL_UNIT` | `minecraft-java.service` in production, empty in base, local and test | Local systemd `.service` unit. An empty value hides the switch and disables its endpoint. |

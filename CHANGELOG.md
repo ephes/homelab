@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recover Minecraft tile status polling after a stalled response or body.
+
 - Point the Projekt Heis and Projekt Marina dashboard tiles to their production
   sites. Migration 0024 updates matching staging tiles when the production tile
   name is available and preserves custom descriptions.

@@ -4,21 +4,15 @@ const { resolve } = require("node:path");
 const test = require("node:test");
 const { runInNewContext } = require("node:vm");
 
-test("a starting Minecraft server can be stopped once systemd marks it active", async () => {
+function loadTile(fetch) {
     const scriptPath = resolve(__dirname, "../../src/apps/core/static/core/js/minecraft.js");
     const elements = { button: {}, '[role="status"]': {}, '[role="alert"]': {} };
-    const { button, '[role="status"]': status } = elements;
-    const statuses = [
-        { state: "starting", active: false },
-        { state: "starting", active: true },
-        { state: "stopping", active: false },
-    ];
-    const submissions = [];
+    const { button, '[role="status"]': status, '[role="alert"]': error } = elements;
     const confirmations = [];
+    const timers = new Map();
+    let nextTimer = 0;
     let confirmStop = false;
     let submit;
-    let poll;
-    let delay;
     const form = {
         action: "/services/minecraft/power/",
         querySelector: (selector) => elements[selector],
@@ -39,49 +33,146 @@ test("a starting Minecraft server can be stopped once systemd marks it active", 
         document: { querySelector: () => form },
         window: {
             setTimeout(callback, timeout) {
-                poll = callback;
-                delay = timeout;
+                const id = ++nextTimer;
+                timers.set(id, { callback, delay: timeout });
+                return id;
             },
-            clearTimeout() {},
+            clearTimeout: (id) => timers.delete(id),
             confirm(message) {
                 confirmations.push(message);
                 return confirmStop;
             },
         },
-        async fetch(url, { method, body }) {
+        fetch(url, options) {
             assert.equal(url, form.action);
-            if (method === "POST") {
-                submissions.push(Object.fromEntries(body));
-                return { ok: true, json: async () => ({ state: "stopping" }) };
-            }
-            return { ok: true, json: async () => statuses.shift() };
+            return fetch(options);
         },
     });
+
+    return {
+        button,
+        status,
+        error,
+        confirmations,
+        allowStop() {
+            confirmStop = true;
+        },
+        submit: () => submit(),
+        delays: () => Array.from(timers.values(), ({ delay }) => delay),
+        runTimer(delay) {
+            const entry = Array.from(timers).find(([, timer]) => timer.delay === delay);
+            assert.ok(entry, `Expected a timer for ${delay} ms`);
+            const [id, { callback }] = entry;
+            timers.delete(id);
+            return callback();
+        },
+    };
+}
+
+function stalledBody(signal) {
+    return new Promise((resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+}
+
+test("a starting Minecraft server can be stopped once systemd marks it active", async () => {
+    const statuses = [
+        { state: "starting", active: false },
+        { state: "starting", active: true },
+        { state: "stopping", active: false },
+    ];
+    const submissions = [];
+    const tile = loadTile(async ({ method, body }) => {
+        if (method === "POST") {
+            submissions.push(Object.fromEntries(body));
+            return { ok: true, json: async () => ({ state: "stopping" }) };
+        }
+        return { ok: true, json: async () => statuses.shift() };
+    });
+    const { button, status, confirmations } = tile;
     await new Promise(setImmediate);
 
     assert.equal(status.textContent, "Startet…");
     assert.equal(button.disabled, true);
-    assert.equal(delay, 2500);
+    assert.deepEqual(tile.delays(), [2500]);
 
-    await poll();
+    await tile.runTimer(2500);
     assert.equal(status.textContent, "Startet…");
     assert.equal(button.textContent, "Stoppen");
     assert.equal(button.disabled, false);
-    assert.equal(delay, 2500);
+    assert.deepEqual(tile.delays(), [2500]);
 
-    await submit();
+    await tile.submit();
     const prompt = "Minecraft stoppen? Wer gerade spielt, fliegt raus.";
     assert.deepEqual(confirmations, [prompt]);
     assert.deepEqual(submissions, []);
 
-    confirmStop = true;
-    await submit();
+    tile.allowStop();
+    await tile.submit();
     assert.deepEqual(confirmations, [prompt, prompt]);
     assert.deepEqual(submissions, [{ csrfmiddlewaretoken: "token", action: "stop" }]);
     assert.equal(button.disabled, true);
 
-    await poll();
+    await tile.runTimer(2500);
     assert.equal(status.textContent, "Stoppt…");
     assert.equal(button.disabled, true);
-    assert.equal(delay, 2500);
+    assert.deepEqual(tile.delays(), [2500]);
+});
+
+test("status polling recovers after the response body stalls", async () => {
+    let requests = 0;
+    let firstSignal;
+    const tile = loadTile(async ({ signal }) => {
+        requests += 1;
+        if (requests === 1) {
+            firstSignal = signal;
+            return { ok: true, json: () => stalledBody(signal) };
+        }
+        return { ok: true, json: async () => ({ state: "running", active: true }) };
+    });
+    await new Promise(setImmediate);
+
+    tile.runTimer(10000);
+    await new Promise(setImmediate);
+    assert.equal(firstSignal.aborted, true);
+    assert.equal(tile.status.textContent, "Unbekannt");
+    assert.deepEqual(tile.delays(), [30000]);
+
+    await tile.runTimer(30000);
+    assert.equal(requests, 2);
+    assert.equal(tile.status.textContent, "Läuft");
+    assert.deepEqual(tile.delays(), [30000]);
+});
+
+test("a GET cancelled by a power action cannot render or schedule a poll", async () => {
+    let requests = 0;
+    let statusSignal;
+    let acceptCommand;
+    const tile = loadTile(async ({ method, signal }) => {
+        if (method === "POST") {
+            return new Promise((resolve) => {
+                acceptCommand = () => resolve({ ok: true, json: async () => ({ state: "starting" }) });
+            });
+        }
+        requests += 1;
+        if (requests === 1) {
+            return { ok: true, json: async () => ({ state: "off", active: false }) };
+        }
+        statusSignal = signal;
+        return { ok: true, json: () => stalledBody(signal) };
+    });
+    await new Promise(setImmediate);
+
+    const poll = tile.runTimer(30000);
+    await new Promise(setImmediate);
+    const submission = tile.submit();
+    await poll;
+
+    assert.equal(statusSignal.aborted, true);
+    assert.equal(tile.status.textContent, "Startet…");
+    assert.deepEqual(tile.delays(), []);
+
+    acceptCommand();
+    await submission;
+    assert.deepEqual(tile.delays(), [2500]);
 });

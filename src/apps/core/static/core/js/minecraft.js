@@ -10,6 +10,7 @@
         stopping: "Stoppt…",
         unknown: "Unbekannt",
     };
+    const requestDeadline = 10000;
     let timer;
     let statusRequest;
 
@@ -22,24 +23,27 @@
     }
 
     async function refresh() {
-        statusRequest = new AbortController();
-        const { signal } = statusRequest;
+        const request = new AbortController();
+        statusRequest = request;
+        const deadline = window.setTimeout(() => request.abort(), requestDeadline);
         let state = "unknown";
         let active = false;
         try {
-            const response = await fetch(form.action, { signal });
+            const response = await fetch(form.action, { signal: request.signal });
             if (response.ok) {
                 ({ state, active } = await response.json());
             }
         } catch {
             // A failed status request is shown as unknown and retried later.
+        } finally {
+            window.clearTimeout(deadline);
         }
 
-        if (!signal.aborted) {
-            render(state, active);
-            const transitioning = state === "starting" || state === "stopping";
-            timer = window.setTimeout(refresh, transitioning ? 2500 : 30000);
-        }
+        if (statusRequest !== request) return;
+        statusRequest = null;
+        render(state, active);
+        const transitioning = state === "starting" || state === "stopping";
+        timer = window.setTimeout(refresh, transitioning ? 2500 : 30000);
     }
 
     form.addEventListener("submit", async (event) => {
@@ -50,7 +54,9 @@
         if (action === "stop" && !window.confirm("Minecraft stoppen? Wer gerade spielt, fliegt raus.")) return;
 
         window.clearTimeout(timer);
-        statusRequest.abort();
+        const request = statusRequest;
+        statusRequest = null;
+        request?.abort();
         render(action === "start" ? "starting" : "stopping");
         error.textContent = "";
 
