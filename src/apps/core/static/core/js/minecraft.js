@@ -31,7 +31,14 @@
         try {
             const response = await fetch(form.action, { signal: request.signal });
             if (response.ok) {
-                ({ state, active } = await response.json());
+                const data = await response.json();
+                if (
+                    typeof data?.state === "string" &&
+                    Object.hasOwn(labels, data.state) &&
+                    typeof data.active === "boolean"
+                ) {
+                    ({ state, active } = data);
+                }
             }
         } catch {
             // A failed status request is shown as unknown and retried later.

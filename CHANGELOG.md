@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Disable Minecraft power controls and retry when a status response is malformed.
+
 - Resume Minecraft status checks after an unconfirmed start or stop command
   without resending the command.
 

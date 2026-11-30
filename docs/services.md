@@ -25,8 +25,9 @@ deactivates the unit. The tile refreshes every 2.5 seconds during startup and
 shutdown and every 30 seconds in stable states. **Stoppen** asks for confirmation
 because stopping the server disconnects all players.
 
-If a status request or its response body stalls for 10 seconds, the tile shows
-**Unbekannt** and retries the status check after 30 seconds.
+A failed status request, a response that takes more than 10 seconds, or a
+response without a recognized state and a boolean `active` flag shows
+**Unbekannt**, disables the power button and retries after 30 seconds.
 The tile waits up to 10 seconds for a start or stop confirmation, including
 the response body. If confirmation is unavailable, the tile reports it and
 checks the current server status after 2.5 seconds without resending the command.

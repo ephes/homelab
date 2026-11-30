@@ -214,3 +214,38 @@ for (const stalledAt of ["response headers", "response body"]) {
         assert.deepEqual(tile.delays(), [30000]);
     });
 }
+
+for (const malformed of [
+    null,
+    { active: true },
+    { state: "running", active: "false" },
+    { state: "off" },
+    { state: "starting", active: 0 },
+    { state: "toString", active: true },
+]) {
+    test(`a malformed status ${JSON.stringify(malformed)} disables power until polling recovers`, async () => {
+        const statuses = [
+            malformed,
+            { state: "running", active: true },
+            { state: "off", active: false },
+        ];
+        const tile = loadTile(async () => ({ ok: true, json: async () => statuses.shift() }));
+        await new Promise(setImmediate);
+
+        assert.equal(tile.status.textContent, "Unbekannt");
+        assert.equal(tile.button.disabled, true);
+        assert.deepEqual(tile.delays(), [30000]);
+
+        await tile.runTimer(30000);
+        assert.equal(tile.status.textContent, "Läuft");
+        assert.equal(tile.button.value, "stop");
+        assert.equal(tile.button.disabled, false);
+        assert.deepEqual(tile.delays(), [30000]);
+
+        await tile.runTimer(30000);
+        assert.equal(tile.status.textContent, "Aus");
+        assert.equal(tile.button.value, "start");
+        assert.equal(tile.button.disabled, false);
+        assert.deepEqual(tile.delays(), [30000]);
+    });
+}
