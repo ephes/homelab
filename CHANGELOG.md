@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Retry Minecraft status after 2.5 seconds when systemd reports an active unit
+  but the game port probe cannot confirm readiness.
+
 - Disable Minecraft power controls and retry when a status response is malformed.
 
 - Resume Minecraft status checks after an unconfirmed start or stop command

@@ -22,8 +22,10 @@ the game port accepts a TCP connection. If systemd reports the unit active while
 the game port is still closed, the tile shows **Startet…** and enables **Stoppen**
 so you can stop a hung server. The button is disabled while systemd activates or
 deactivates the unit. The tile refreshes every 2.5 seconds during startup and
-shutdown and every 30 seconds in stable states. **Stoppen** asks for confirmation
-because stopping the server disconnects all players.
+shutdown and every 30 seconds in stable states. If systemd confirms the unit
+is active but the TCP probe times out, the tile shows **Unbekannt**, keeps
+**Stoppen** available and retries after 2.5 seconds. **Stoppen** asks for
+confirmation because stopping the server disconnects all players.
 
 A failed status request, a response that takes more than 10 seconds, or a
 response without a recognized state and a boolean `active` flag shows

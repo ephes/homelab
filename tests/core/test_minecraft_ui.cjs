@@ -249,3 +249,23 @@ for (const malformed of [
         assert.deepEqual(tile.delays(), [30000]);
     });
 }
+
+test("an active server with a TCP probe timeout is rechecked at startup cadence", async () => {
+    const statuses = [
+        { state: "unknown", active: true },
+        { state: "running", active: true },
+    ];
+    const tile = loadTile(async () => ({ ok: true, json: async () => statuses.shift() }));
+    await new Promise(setImmediate);
+
+    assert.equal(tile.status.textContent, "Unbekannt");
+    assert.equal(tile.button.value, "stop");
+    assert.equal(tile.button.disabled, false);
+    assert.deepEqual(tile.delays(), [2500]);
+
+    await tile.runTimer(2500);
+    assert.equal(tile.status.textContent, "Läuft");
+    assert.equal(tile.button.value, "stop");
+    assert.equal(tile.button.disabled, false);
+    assert.deepEqual(tile.delays(), [30000]);
+});

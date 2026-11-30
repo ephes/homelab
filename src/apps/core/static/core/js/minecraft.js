@@ -49,7 +49,7 @@
         if (statusRequest !== request) return;
         statusRequest = null;
         render(state, active);
-        const transitioning = state === "starting" || state === "stopping";
+        const transitioning = state === "starting" || state === "stopping" || (state === "unknown" && active);
         timer = window.setTimeout(refresh, transitioning ? 2500 : 30000);
     }
 
