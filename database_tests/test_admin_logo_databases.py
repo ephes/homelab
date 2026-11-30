@@ -104,6 +104,24 @@ def test_logo_inventory_finds_interrupted_allocation_on_writer(settings, tmp_pat
     assert Service.objects.using("default").filter(logo_file=orphan).exists()
 
 
+def test_logo_inventory_honors_references_on_every_service_writer(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    settings.DATABASE_ROUTERS = []
+    other = Service.objects.using("secondary").create(
+        name="Other writer", logo_file=SimpleUploadedFile("shared.svg", b"<svg/>")
+    )
+    storage = other.logo_file.storage
+    orphan = storage.save("services/logos/orphan.svg", ContentFile(b""))
+    output = StringIO()
+
+    call_command("inventory_service_logos", stdout=output)
+
+    assert output.getvalue().count("age_seconds=") == 1
+    assert f'"{orphan}"' in output.getvalue()
+    assert other.logo_file.name not in output.getvalue()
+    assert "1 of 2 service logo files unreferenced on default." in output.getvalue()
+
+
 @pytest.mark.parametrize("action", ["replace", "clear", "delete", "bulk"])
 @pytest.mark.parametrize("outcome", ["commit", "rollback", "shared", "late_reference", "default_reference"])
 def test_retirement_uses_secondary_commit_and_references(admin_client, action, outcome):

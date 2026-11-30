@@ -533,6 +533,8 @@ revision and name validation, and writer-only saves. An injected failure after
 the writer saves the row must roll it back and remove the staged logo.
 Default rows must remain unchanged. The two-writer regression shares one file
 between both aliases and verifies that only the last retirement removes it.
+A two-writer inventory regression verifies that `inventory_service_logos` does
+not report a file referenced only on the other writer.
 The single-writer cases verify that reader-only decoys do not protect retired
 files. To check sensitivity, temporarily restrict retirement to the operation
 alias or route on-commit registration or failed-upload reference checks to

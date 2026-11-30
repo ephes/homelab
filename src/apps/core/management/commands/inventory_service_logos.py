@@ -6,7 +6,7 @@ from time import time
 
 from django.core.files.storage import FileSystemStorage
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, router
+from django.db import DatabaseError, connections, router
 
 from apps.core.models import Service
 
@@ -59,15 +59,20 @@ class Command(BaseCommand):
             files = _file_mtimes(Path(storage.path(prefix)), prefix)
             referenced = set()
             if files:
-                # One statement reads all references from a single snapshot on
-                # every backend; Service rows are few compared to stored files.
-                referenced.update(
-                    Service.objects.using(using)
-                    .exclude(logo_file="")
-                    .order_by()
-                    .values_list("logo_file", flat=True)
-                    .distinct()
-                )
+                # Admin cleanup keeps a file while any alias that can host
+                # Service rows references it, so the report checks the same set.
+                # One statement per alias reads all references from a single
+                # snapshot; Service rows are few compared to stored files.
+                for alias in connections:
+                    if alias != using and not router.allow_migrate_model(alias, Service):
+                        continue
+                    referenced.update(
+                        Service.objects.using(alias)
+                        .exclude(logo_file="")
+                        .order_by()
+                        .values_list("logo_file", flat=True)
+                        .distinct()
+                    )
         except (OSError, DatabaseError) as exc:
             raise CommandError(f"Service logo inventory incomplete: {exc}") from exc
 

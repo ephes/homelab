@@ -8,6 +8,10 @@
 - Preserve retired admin logo files while another routed Service database still
   references them.
 
+- Check the same routed Service databases in `inventory_service_logos` as admin
+  logo cleanup, so a logo referenced only on another writer is not reported as
+  unreferenced.
+
 - Retry Minecraft status after 2.5 seconds when systemd reports an active unit
   but the game port probe cannot confirm readiness.
 

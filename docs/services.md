@@ -307,14 +307,17 @@ just manage inventory_service_logos
 
 The command scans regular files under `services/logos/` in the Service logo
 field's filesystem storage, including subdirectories. It ignores symlinks
-and other nonregular entries. For each file absent from the Service write
-database's logo references, it prints the storage key and its age in seconds
-based on the last modification time. Inactive services also protect their
+and other nonregular entries. It checks the same databases as
+admin logo cleanup (see "Logo file cleanup" in `admin.md`): the Service write database
+and every other configured alias where the Django router allows Service
+migrations. For each file absent from the logo references of all these
+databases, it prints the storage key and its age in seconds based on the last
+modification time. Inactive services also protect their
 referenced logos.
 
 The inventory changes neither files nor rows. It observes the filesystem during
-the scan, then reads all logo references of the write database in one query, so
-the reference check reflects a single database snapshot on every backend. Pause
+the scan, then reads all logo references of each checked database in one query,
+so each database's reference check reflects a single snapshot on every backend. Pause
 logo uploads and seed runs for a stable report, since an upload in progress may
 appear unreferenced until its transaction commits. The report skips entries
 that disappear before their metadata is read. The scan examines at most 10,000
