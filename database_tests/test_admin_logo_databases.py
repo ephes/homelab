@@ -119,7 +119,7 @@ def test_logo_inventory_honors_references_on_every_service_writer(settings, tmp_
     assert output.getvalue().count("age_seconds=") == 1
     assert f'"{orphan}"' in output.getvalue()
     assert other.logo_file.name not in output.getvalue()
-    assert "1 of 2 service logo files unreferenced on default." in output.getvalue()
+    assert "1 of 2 service logo files unreferenced on default, secondary." in output.getvalue()
 
 
 @pytest.mark.parametrize("action", ["replace", "clear", "delete", "bulk"])

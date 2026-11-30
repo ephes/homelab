@@ -58,6 +58,7 @@ class Command(BaseCommand):
             prefix = field.upload_to.rstrip("/")
             files = _file_mtimes(Path(storage.path(prefix)), prefix)
             referenced = set()
+            checked = [using]
             if files:
                 # Admin cleanup keeps a file while any alias that can host
                 # Service rows references it, so the report checks the same set.
@@ -66,6 +67,8 @@ class Command(BaseCommand):
                 for alias in connections:
                     if alias != using and not router.allow_migrate_model(alias, Service):
                         continue
+                    if alias != using:
+                        checked.append(alias)
                     referenced.update(
                         Service.objects.using(alias)
                         .exclude(logo_file="")
@@ -81,4 +84,6 @@ class Command(BaseCommand):
         for name in unreferenced:
             age = max(0, int(now - files[name]))
             self.stdout.write(f"{json.dumps(name)} age_seconds={age}")
-        self.stdout.write(f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {using}.")
+        self.stdout.write(
+            f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {', '.join(checked)}."
+        )
