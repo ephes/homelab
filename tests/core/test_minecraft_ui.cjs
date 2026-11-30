@@ -69,7 +69,7 @@ function loadTile(fetch) {
     };
 }
 
-function stalledBody(signal) {
+function stalledRequest(signal) {
     return new Promise((resolve, reject) => {
         signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
     });
@@ -126,7 +126,7 @@ test("status polling recovers after the response body stalls", async () => {
         requests += 1;
         if (requests === 1) {
             firstSignal = signal;
-            return { ok: true, json: () => stalledBody(signal) };
+            return { ok: true, json: () => stalledRequest(signal) };
         }
         return { ok: true, json: async () => ({ state: "running", active: true }) };
     });
@@ -159,7 +159,7 @@ test("a GET cancelled by a power action cannot render or schedule a poll", async
             return { ok: true, json: async () => ({ state: "off", active: false }) };
         }
         statusSignal = signal;
-        return { ok: true, json: () => stalledBody(signal) };
+        return { ok: true, json: () => stalledRequest(signal) };
     });
     await new Promise(setImmediate);
 
@@ -170,9 +170,47 @@ test("a GET cancelled by a power action cannot render or schedule a poll", async
 
     assert.equal(statusSignal.aborted, true);
     assert.equal(tile.status.textContent, "Startet…");
-    assert.deepEqual(tile.delays(), []);
+    assert.deepEqual(tile.delays(), [10000]);
 
     acceptCommand();
     await submission;
     assert.deepEqual(tile.delays(), [2500]);
 });
+
+for (const stalledAt of ["response headers", "response body"]) {
+    test(`a power command with stalled ${stalledAt} is reconciled without replay`, async () => {
+        const submissions = [];
+        let powerSignal;
+        const tile = loadTile(async ({ method, body, signal }) => {
+            if (method === "POST") {
+                submissions.push(Object.fromEntries(body));
+                powerSignal = signal;
+                if (stalledAt === "response headers") return stalledRequest(signal);
+                return { ok: true, json: () => stalledRequest(signal) };
+            }
+            const state = submissions.length ? "running" : "off";
+            return { ok: true, json: async () => ({ state, active: state === "running" }) };
+        });
+        await new Promise(setImmediate);
+
+        const submission = tile.submit();
+        await new Promise(setImmediate);
+        assert.equal(tile.status.textContent, "Startet…");
+        assert.equal(tile.button.disabled, true);
+
+        tile.runTimer(10000);
+        await submission;
+        assert.equal(powerSignal.aborted, true);
+        assert.match(tile.error.textContent, /Keine Bestätigung/);
+        assert.equal(tile.button.disabled, true);
+        assert.deepEqual(tile.delays(), [2500]);
+
+        await tile.runTimer(2500);
+        assert.equal(tile.status.textContent, "Läuft");
+        assert.equal(tile.button.textContent, "Stoppen");
+        assert.equal(tile.button.disabled, false);
+        assert.match(tile.error.textContent, /Keine Bestätigung/);
+        assert.deepEqual(submissions, [{ csrfmiddlewaretoken: "token", action: "start" }]);
+        assert.deepEqual(tile.delays(), [30000]);
+    });
+}

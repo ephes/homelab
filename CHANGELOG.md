@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Resume Minecraft status checks after an unconfirmed start or stop command
+  without resending the command.
+
 - Recover Minecraft tile status polling after a stalled response or body.
 
 - Point the Projekt Heis and Projekt Marina dashboard tiles to their production

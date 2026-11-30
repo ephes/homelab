@@ -27,6 +27,9 @@ because stopping the server disconnects all players.
 
 If a status request or its response body stalls for 10 seconds, the tile shows
 **Unbekannt** and retries the status check after 30 seconds.
+The tile waits up to 10 seconds for a start or stop confirmation, including
+the response body. If confirmation is unavailable, the tile reports it and
+checks the current server status after 2.5 seconds without resending the command.
 
 | Environment variable | Default | Purpose |
 | --- | --- | --- |

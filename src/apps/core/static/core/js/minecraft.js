@@ -54,27 +54,32 @@
         if (action === "stop" && !window.confirm("Minecraft stoppen? Wer gerade spielt, fliegt raus.")) return;
 
         window.clearTimeout(timer);
-        const request = statusRequest;
+        const pendingStatus = statusRequest;
         statusRequest = null;
-        request?.abort();
-        render(action === "start" ? "starting" : "stopping");
+        pendingStatus?.abort();
+        const expectedState = action === "start" ? "starting" : "stopping";
+        render(expectedState);
         error.textContent = "";
 
         const body = new URLSearchParams(new FormData(form));
         body.set("action", action);
+        const request = new AbortController();
+        const deadline = window.setTimeout(() => request.abort(), requestDeadline);
         let state = "unknown";
-        let message = "Minecraft-Befehl fehlgeschlagen.";
+        let message = "Keine Bestätigung für den Minecraft-Befehl erhalten.";
         try {
-            const response = await fetch(form.action, { method: "POST", body });
+            const response = await fetch(form.action, { method: "POST", body, signal: request.signal });
             const data = await response.json();
-            if (response.ok) {
-                state = data.state;
+            if (response.ok && data?.state === expectedState) {
+                state = expectedState;
                 message = "";
-            } else {
-                message = data.error ?? message;
+            } else if (!response.ok && typeof data?.error === "string" && data.error) {
+                message = data.error;
             }
         } catch {
-            // Keep the fallback message for network and non-JSON responses.
+            // The server may have accepted the command before the receipt was lost.
+        } finally {
+            window.clearTimeout(deadline);
         }
         render(state);
         error.textContent = message;
