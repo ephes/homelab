@@ -10,7 +10,7 @@ from django.contrib import admin
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.db import transaction
+from django.db import connections, transaction
 from django.db.models.signals import post_save
 from django.urls import reverse
 
@@ -107,19 +107,42 @@ def test_logo_inventory_finds_interrupted_allocation_on_writer(settings, tmp_pat
 def test_logo_inventory_honors_references_on_every_service_writer(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     settings.DATABASE_ROUTERS = []
+    primary = Service.objects.using("default").create(
+        name="Primary writer", logo_file=SimpleUploadedFile("primary.svg", b"<svg/>")
+    )
     other = Service.objects.using("secondary").create(
         name="Other writer", logo_file=SimpleUploadedFile("shared.svg", b"<svg/>")
     )
     storage = other.logo_file.storage
     orphan = storage.save("services/logos/orphan.svg", ContentFile(b""))
+    for alias in ("default", "secondary"):
+        Service.objects.using(alias).bulk_create(
+            [Service(name=f"Legacy {index}", logo_file=f"legacy/logos/{index}.svg") for index in range(100)]
+            + [
+                Service(name="Missing file", logo_file="services/logos/missing.svg"),
+                Service(name="Different case", logo_file="services/logos/Orphan.svg"),
+            ]
+        )
+    lookups = []
     output = StringIO()
 
-    call_command("inventory_service_logos", stdout=output)
+    def record_lookup(execute, sql, params, many, context):
+        if "core_service" in sql:
+            lookups.append((context["connection"].alias, params))
+        return execute(sql, params, many, context)
 
+    with (
+        connections["default"].execute_wrapper(record_lookup),
+        connections["secondary"].execute_wrapper(record_lookup),
+    ):
+        call_command("inventory_service_logos", stdout=output)
+
+    assert lookups == [("default", ("services/logos/%",)), ("secondary", ("services/logos/%",))]
     assert output.getvalue().count("age_seconds=") == 1
     assert f'"{orphan}"' in output.getvalue()
+    assert primary.logo_file.name not in output.getvalue()
     assert other.logo_file.name not in output.getvalue()
-    assert "1 of 2 service logo files unreferenced on default, secondary." in output.getvalue()
+    assert "1 of 3 service logo files unreferenced on default, secondary." in output.getvalue()
 
 
 @pytest.mark.parametrize("action", ["replace", "clear", "delete", "bulk"])

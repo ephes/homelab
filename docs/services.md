@@ -317,8 +317,9 @@ modification time. Inactive services also protect their
 referenced logos.
 
 The inventory changes neither files nor rows. It observes the filesystem during
-the scan, then reads all logo references of each checked database in one query,
-so each database's reference check reflects a single snapshot on every backend. Pause
+the scan, then streams logo references under the storage prefix in one query per
+checked database. Each query reflects a single snapshot, and only exact matches
+among the scanned storage keys count as references. Pause
 logo uploads and seed runs for a stable report, since an upload in progress may
 appear unreferenced until its transaction commits. The report skips entries
 that disappear before their metadata is read and queued subdirectories that

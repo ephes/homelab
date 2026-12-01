@@ -88,7 +88,7 @@ def test_inventory_refuses_to_report_when_reference_lookup_fails(db, logo_direct
     assert output.getvalue() == ""
 
 
-def test_inventory_reads_all_references_in_one_query(db, logo_directory):
+def test_inventory_reads_prefix_references_in_one_query(db, logo_directory):
     # More files than any reasonable IN-list batch, still one reference query.
     for name in ["first.svg", "second.svg", "third.svg", *(f"extra-{index:03}.svg" for index in range(600))]:
         (logo_directory / name).touch()

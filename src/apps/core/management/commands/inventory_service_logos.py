@@ -72,31 +72,30 @@ class Command(BaseCommand):
         try:
             prefix = field.upload_to.rstrip("/")
             files = _file_mtimes(Path(storage.path(prefix)), prefix)
-            referenced = set()
+            unreferenced = set(files)
             checked = [using]
             if files:
                 # Admin cleanup keeps a file while any alias that can host
                 # Service rows references it, so the report checks the same set.
-                # One statement per alias reads all references from a single
-                # snapshot; Service rows are few compared to stored files.
+                # Stream one snapshot per alias and match exact storage keys.
                 for alias in connections:
                     if alias != using and not router.allow_migrate_model(alias, Service):
                         continue
                     if alias != using:
                         checked.append(alias)
-                    referenced.update(
+                    unreferenced.difference_update(
                         Service.objects.using(alias)
-                        .exclude(logo_file="")
+                        .filter(logo_file__startswith=f"{prefix}/")
                         .order_by()
                         .values_list("logo_file", flat=True)
                         .distinct()
+                        .iterator()
                     )
         except (OSError, DatabaseError) as exc:
             raise CommandError(f"Service logo inventory incomplete: {exc}") from exc
 
         now = time()
-        unreferenced = sorted(files.keys() - referenced)
-        for name in unreferenced:
+        for name in sorted(unreferenced):
             age = max(0, int(now - files[name]))
             self.stdout.write(f"{json.dumps(name)} age_seconds={age}")
         self.stdout.write(

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Filter service logo inventory queries to the storage prefix and match
+  references against the scanned keys.
+
 - Preserve the original service logo inventory error if closing the directory
   also fails.
 
