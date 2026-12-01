@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve the original service logo inventory error if closing the directory
+  also fails.
+
 - Mark service logo inventory incomplete when a queued subdirectory has been
   replaced before it can be opened.
 

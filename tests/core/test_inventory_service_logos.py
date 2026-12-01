@@ -30,6 +30,33 @@ def test_inventory_refuses_to_report_when_scan_limit_is_exceeded(logo_directory,
     assert output.getvalue() == ""
 
 
+@pytest.mark.parametrize(
+    ("limit", "diagnostic"),
+    [(1, "more than 1 storage entries"), (2, "directory close failed")],
+)
+def test_inventory_reports_scan_error_before_close_error(logo_directory, monkeypatch, limit, diagnostic):
+    (logo_directory / "second.svg").touch()
+    monkeypatch.setattr(inventory_service_logos, "MAX_ENTRIES", limit)
+    directory_stat = logo_directory.stat()
+    real_close = os.close
+    closed = []
+    output = StringIO()
+
+    def fail_directory_close(descriptor):
+        is_inventory_directory = os.path.samestat(directory_stat, os.fstat(descriptor))
+        real_close(descriptor)
+        if is_inventory_directory:
+            closed.append(descriptor)
+            raise OSError("directory close failed")
+
+    monkeypatch.setattr(os, "close", fail_directory_close)
+    with pytest.raises(CommandError, match=f"inventory incomplete: {diagnostic}"):
+        call_command("inventory_service_logos", stdout=output)
+
+    assert len(closed) == 1
+    assert output.getvalue() == ""
+
+
 def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory):
     # A non-directory at the configured storage prefix causes a real scan error.
     (logo_directory / "partial.svg").unlink()

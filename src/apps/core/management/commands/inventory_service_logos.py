@@ -1,6 +1,7 @@
 import json
 import os
 import stat
+from contextlib import suppress
 from pathlib import Path
 from time import time
 
@@ -48,7 +49,12 @@ def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
                     elif stat.S_ISREG(metadata.st_mode):
                         name = (directory / entry.name).relative_to(root).as_posix()
                         files[f"{prefix}/{name}"] = metadata.st_mtime
-        finally:
+        except BaseException:
+            # A close failure must not replace the scan's diagnostic.
+            with suppress(OSError):
+                os.close(descriptor)
+            raise
+        else:
             os.close(descriptor)
     return files
 
