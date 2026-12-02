@@ -254,6 +254,8 @@ Weeknotes, Radarr, Sonarr, Prowlarr and Durchreiche at orders 31–39. The stagi
 tiles for Projekt GGS Lennestraße, Projekt Villa Kunterbunt and Projekt Django Chat
 follow at orders 40–42. Projekt Heis and Projekt Marina link to
 `https://fabian-heis.de/` and `https://marina-adler.de/` at orders 43 and 44.
+Projekt Verfürth (Staging) links to `https://verfuehrt.staging.django-cast.com/`
+at order 45 (the practice website before its own production VM exists).
 Migration `0024_switch_client_tiles_to_production` updates an installed tile when
 its staging name and URL match, with or without a trailing slash in the URL, and
 the production tile name is available. It replaces the original seed description

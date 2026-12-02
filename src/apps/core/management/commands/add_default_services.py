@@ -362,6 +362,13 @@ class Command(BaseCommand):
                 "icon": "fas fa-flask",
                 "order": 44,
             },
+            {
+                "name": "Projekt Verfürth (Staging)",
+                "description": "Client project staging site for the Verfürth practice",
+                "url": "https://verfuehrt.staging.django-cast.com/",
+                "icon": "fas fa-flask",
+                "order": 45,
+            },
         ]
 
     def handle(self, *args, **options):

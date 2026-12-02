@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add the dashboard tile "Projekt Verfürth (Staging)" at order 45, linking to
+  `https://verfuehrt.staging.django-cast.com/` (the practice website's
+  staging deployment). The deploy's seed command adds it to installed
+  dashboards; existing tiles are unchanged.
+
 - Filter service logo inventory queries to the storage prefix and match
   references against the scanned keys.
 
