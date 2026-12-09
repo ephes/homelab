@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update Django from 5.2.17 to 5.2.20 for the intervening security fixes.
+  Homelab now requires at least 5.2.20 within the 5.2 LTS series.
+
+- Update the development dependency filelock from 4.2.1 to 4.4.1 so the
+  locked-dependency audit (`pip-audit` over `uv export --all-groups`) is clean
+  again. It is not part of the runtime graph.
+
 - Add the dashboard tile "Projekt Verfürth (Staging)" at order 45, linking to
   `https://verfuehrt.staging.django-cast.com/` (the practice website's
   staging deployment). The deploy's seed command adds it to installed

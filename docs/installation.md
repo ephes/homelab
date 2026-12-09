@@ -7,6 +7,7 @@ This guide covers the detailed installation process for Homelab.
 ### Minimum Requirements
 
 - Python 3.12 or higher
+- Django 5.2 LTS, patch 5.2.20 or later in the 5.2 series (installed by uv)
 - 512MB RAM
 - 100MB disk space
 - SQLite 3.x
