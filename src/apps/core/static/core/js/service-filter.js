@@ -1,0 +1,64 @@
+(() => {
+    const filter = document.querySelector(".service-filter");
+    const grid = document.querySelector("#services-grid");
+    if (!filter || !grid) return;
+
+    const input = filter.querySelector("input");
+    const status = filter.querySelector('[role="status"]');
+
+    // Case-insensitive and accent-insensitive: "verfurth" finds "Verfürth".
+    function normalize(value) {
+        return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+    }
+
+    // Cards are only hidden, never removed, so scripts inside a tile (the
+    // Minecraft power control) keep running while the tile is filtered out.
+    const cards = Array.from(grid.querySelectorAll(".service-card"), (card) => ({
+        card,
+        text: normalize(
+            [".service-name", ".service-description"]
+                .map((selector) => card.querySelector(selector)?.textContent ?? "")
+                .join(" "),
+        ),
+    }));
+
+    function apply() {
+        const terms = normalize(input.value).split(/\s+/).filter(Boolean);
+        let shown = 0;
+        for (const { card, text } of cards) {
+            const match = terms.every((term) => text.includes(term));
+            card.hidden = !match;
+            if (match) shown += 1;
+        }
+        status.textContent = shown === 0 ? `No services match “${input.value.trim()}”.` : "";
+    }
+
+    function clear() {
+        input.value = "";
+        apply();
+    }
+
+    input.addEventListener("input", apply);
+    input.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        if (input.value) {
+            clear();
+        } else {
+            input.blur();
+        }
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target;
+        if (target?.isContentEditable || target?.closest?.("input, textarea, select")) return;
+        event.preventDefault();
+        input.focus();
+        input.select();
+    });
+
+    filter.hidden = false;
+    // A browser may restore the field's text on back navigation.
+    apply();
+})();

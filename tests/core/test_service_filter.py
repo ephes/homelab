@@ -1,0 +1,94 @@
+"""Dashboard tile filter and accessible service links."""
+
+import shutil
+import subprocess
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+from django.urls import reverse
+
+from apps.core.models import Service
+
+
+class ServiceLinks(HTMLParser):
+    """Collect each service link's attributes and the text a screen reader announces."""
+
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self._stack = []  # (tag, aria_hidden) for elements inside the current link
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "a" and "service-link" in (attrs.get("class") or "").split():
+            self.links.append({"attrs": attrs, "name": ""})
+            self._stack = [("a", False)]
+        elif self._stack:
+            hidden = self._stack[-1][1] or attrs.get("aria-hidden") == "true"
+            self._stack.append((tag, hidden))
+
+    def handle_endtag(self, tag):
+        if self._stack:
+            self._stack.pop()
+
+    def handle_data(self, data):
+        if self._stack and not self._stack[-1][1]:
+            self.links[-1]["name"] += data
+
+    def names(self):
+        return [" ".join(link["name"].split()) for link in self.links]
+
+
+def home(client):
+    return client.get(reverse("core:home")).content.decode()
+
+
+@pytest.mark.django_db
+def test_filter_is_rendered_hidden_until_the_script_reveals_it(client):
+    Service.objects.create(name="Grafana", url="https://grafana.example.test/")
+
+    content = home(client)
+
+    assert '<div class="service-filter" hidden>' in content
+    assert 'aria-controls="services-grid"' in content
+    assert '<div class="services-grid" id="services-grid">' in content
+    assert 'role="status"' in content
+    assert "core/js/service-filter.js" in content
+
+
+@pytest.mark.django_db
+def test_filter_is_left_out_without_services(client):
+    content = home(client)
+
+    assert "service-filter" not in content
+    assert "No services configured yet" in content
+
+
+@pytest.mark.django_db
+def test_each_service_link_has_a_unique_accessible_name_and_no_opener(client):
+    Service.objects.create(name="Grafana", url="https://grafana.example.test/", order=1)
+    Service.objects.create(name="Paperless", url="https://paperless.example.test/", order=2)
+    Service.objects.create(name="No Link", order=3)
+
+    parser = ServiceLinks()
+    parser.feed(home(client))
+
+    assert parser.names() == [
+        "Open Service Grafana (opens in a new tab)",
+        "Open Service Paperless (opens in a new tab)",
+    ]
+    for link in parser.links:
+        assert link["attrs"]["target"] == "_blank"
+        assert link["attrs"]["rel"] == "noopener noreferrer"
+
+
+def test_filter_script_behaviour():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to exercise the service filter script")
+    version = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10, check=False).stdout
+    if int(version.lstrip("v").split(".")[0] or 0) < 18:
+        pytest.skip("The service filter script test needs Node.js 18 or newer (node --test)")
+
+    subprocess.run([node, "--test", Path(__file__).with_name("test_service_filter_ui.cjs")], check=True, timeout=10)

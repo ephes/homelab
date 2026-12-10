@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Add a filter field above the dashboard tiles. It narrows the tiles by
+  service name and description; `/` focuses it, `Esc` clears it, and a
+  "No services match" note is announced when nothing matches. Without
+  JavaScript the field stays hidden and all tiles show.
+
+- Give every "Open Service" link a unique accessible name with the service
+  name and a new-tab hint, add `rel="noopener noreferrer"`, hide decorative
+  icons from screen readers, and add visible `:focus-visible` outlines for
+  links, buttons and the filter field.
+
 - Update Django from 5.2.17 to 5.2.20 for the intervening security fixes.
   Homelab now requires at least 5.2.20 within the 5.2 LTS series.
 

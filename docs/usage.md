@@ -4,6 +4,29 @@
 
 Access your services at http://localhost:8000 (or your production URL).
 
+### Filtering tiles
+
+The filter field above the tiles narrows them as you type. It matches the
+service name and description, ignores case and accents (`verfurth` finds
+"Verfürth"), and with several words shows only tiles that contain all of them.
+
+- `/` focuses the filter from anywhere on the page, except while typing in
+  another field.
+- `Esc` clears the filter; a second `Esc` leaves the field.
+- When nothing matches, a "No services match" note appears and is announced
+  to screen readers.
+
+The filter needs JavaScript and stays hidden without it; all tiles are then
+shown. Filtered-out tiles are only hidden, so the Minecraft power control keeps
+polling its status while its tile is not visible.
+
+### Accessibility
+
+Each "Open Service" link names its service for screen readers (for example
+"Open Service Grafana (opens in a new tab)"), opens in a new tab with
+`rel="noopener noreferrer"`, and links, buttons and the filter field show a
+visible outline when focused by keyboard.
+
 ## Connection diagnostics
 
 Open `/connection-info/` to see the client address and proxy information for

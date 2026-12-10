@@ -88,7 +88,7 @@ class TestHomeView:
         assert "Icon Service" in content
 
         # Check that Font Awesome icon is used
-        assert '<i class="fas fa-rocket"></i>' in content
+        assert '<i class="fas fa-rocket" aria-hidden="true"></i>' in content
 
         # No image tag should be present
         assert 'alt="Icon Service logo"' not in content
@@ -106,7 +106,7 @@ class TestHomeView:
         content = response.content.decode()
 
         # Check that default server icon is used
-        assert '<i class="fas fa-server"></i>' in content
+        assert '<i class="fas fa-server" aria-hidden="true"></i>' in content
 
         service.delete()
 

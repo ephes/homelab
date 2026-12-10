@@ -9,16 +9,27 @@
     <p>Your personal home infrastructure dashboard</p>
 </div>
 
-<div class="services-grid">
+{% if services %}
+<div class="service-filter" hidden>
+    <label for="service-filter-input">Filter services</label>
+    <input type="search" id="service-filter-input" autocomplete="off" spellcheck="false"
+           aria-controls="services-grid" aria-describedby="service-filter-hint">
+    <p id="service-filter-hint" class="service-filter-hint">Press <kbd>/</kbd> to focus, <kbd>Esc</kbd> to clear.</p>
+    <p class="service-filter-status" role="status"></p>
+</div>
+<script src="{% static 'core/js/service-filter.js' %}" defer></script>
+{% endif %}
+
+<div class="services-grid" id="services-grid">
     {% for service in services %}
     <div class="service-card">
         <div class="service-icon">
             {% if service.logo_file %}
                 <img src="{{ service.logo_file.url }}" alt="{{ service.name }} logo" class="service-logo">
             {% elif service.icon %}
-                <i class="{{ service.icon }}"></i>
+                <i class="{{ service.icon }}" aria-hidden="true"></i>
             {% else %}
-                <i class="fas fa-server"></i>
+                <i class="fas fa-server" aria-hidden="true"></i>
             {% endif %}
         </div>
         <h3 class="service-name">{{ service.name }}</h3>
@@ -26,8 +37,9 @@
             <p class="service-description">{{ service.description }}</p>
         {% endif %}
         {% if service.url %}
-            <a href="{{ service.url }}" class="service-link" target="_blank">
-                Open Service <i class="fas fa-external-link-alt"></i>
+            <a href="{{ service.url }}" class="service-link" target="_blank" rel="noopener noreferrer">
+                Open Service<span class="visually-hidden"> {{ service.name }} (opens in a new tab)</span>
+                <i class="fas fa-external-link-alt" aria-hidden="true"></i>
             </a>
         {% endif %}
         {% if minecraft_control_enabled and service.name == "Minecraft" %}

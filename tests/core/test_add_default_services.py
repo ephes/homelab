@@ -720,7 +720,7 @@ def test_unavailable_packaged_logo_reports_fallback_without_interrupting_seed(
 
     fallback = Service.objects.get(name="Fallback service")
     assert fallback.is_active and not fallback.logo_file
-    assert b'<i class="fas fa-rocket"></i>' in client.get("/").content
+    assert b'<i class="fas fa-rocket" aria-hidden="true"></i>' in client.get("/").content
     with Service.objects.get(name="Logo service").logo_file.open("rb") as logo:
         assert logo.read() == b"<svg/>"
     assert "Created service: Fallback service" in stdout.getvalue()
