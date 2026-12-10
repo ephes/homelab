@@ -19,9 +19,9 @@
   `traefik-test` query the punycode name, which `dig` and curl need;
   `dns-test` takes the local answer from the system resolver. Traefik
   recipes reach macmini over Tailscale like the others. `traefik-test` runs
-  all three checks and exits non-zero when HTTP does not redirect to HTTPS,
-  HTTPS answers anything but 200 or 401, or the Traefik unit is not running
-  (it used to print a hint and exit 0). New: `just logs`
+  its three checks (redirect, HTTPS status, Traefik unit over SSH) and exits
+  non-zero when any of them fails, where it used to print a hint and exit 0;
+  the recipe's comment states what each check expects. New: `just logs`
   (homelab journal on macmini) and `just docs-check` (`sphinx-build -W`).
 
 - Add a filter field above the dashboard tiles. It narrows the tiles by
