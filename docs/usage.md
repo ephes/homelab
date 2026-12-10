@@ -7,8 +7,9 @@ Access your services at http://localhost:8000 (or your production URL).
 ### Filtering tiles
 
 The filter field above the tiles narrows them as you type. It matches the
-service name and description, ignores case and accents (`verfurth` finds
-"Verfürth"), and with several words shows only tiles that contain all of them.
+service name and description and ignores case and accents regardless of the
+browser language (`verfurth` finds "Verfürth", `strasse` finds "Straße"). With
+several words it shows only tiles that contain all of them.
 
 - `/` focuses the filter from anywhere on the page, except while typing in
   another field.

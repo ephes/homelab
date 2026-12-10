@@ -6,9 +6,16 @@
     const input = filter.querySelector("input");
     const status = filter.querySelector('[role="status"]');
 
-    // Case-insensitive and accent-insensitive: "verfurth" finds "Verfürth".
+    // Case- and accent-insensitive, independent of the browser locale:
+    // "verfurth" finds "Verfürth", "strasse" finds "Straße", and a Greek
+    // final sigma matches the medial form so a typed prefix still matches.
     function normalize(value) {
-        return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+        return value
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .toUpperCase()
+            .toLowerCase()
+            .replace(/ς/g, "σ");
     }
 
     // Cards are only hidden, never removed, so scripts inside a tile (the
