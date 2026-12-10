@@ -96,7 +96,7 @@ docs:
 
 # Build documentation and fail on any Sphinx warning
 docs-check:
-    uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+    uv run sphinx-build -E -W --keep-going -b html docs docs/_build/html
 
 # Serve documentation with auto-rebuild
 docs-serve:
@@ -150,8 +150,8 @@ dns-test:
     @echo "Public answer (1.1.1.1, the WAN address):"
     @dig +short home.xn--wersdrfer-47a.de @1.1.1.1
     @echo ""
-    @echo "This machine's resolver (LAN: 192.168.178.94, Tailscale: macmini's tailscale address):"
-    @dig +short home.xn--wersdrfer-47a.de
+    @echo "This machine's system resolver, as applications see it (LAN: 192.168.178.94, Tailscale: macmini's tailscale address):"
+    @python3 -c 'import socket; print("\n".join(sorted({a[4][0] for a in socket.getaddrinfo("home.xn--wersdrfer-47a.de", 443, socket.AF_INET)})))'
     @echo ""
     @echo "DNS on macmini is deployed by ops-control: cd ../ops-control && just test-dns macmini"
 
@@ -160,17 +160,19 @@ dns-status:
     ssh root@macmini.tailde2ec.ts.net "systemctl is-active unbound unbound-blocklist.timer ddns-update.timer ddns-status-endpoint; systemctl status unbound --no-pager | head -5; jq .summary /var/lib/ddns/status.json"
 
 # Test the Traefik route for home.wersdörfer.de and show Traefik's state on macmini
+# Runs all three checks and fails at the end if any of them failed.
 traefik-test:
-    @echo "Testing Traefik configuration..."
-    @echo ""
-    @echo "1. Testing HTTP redirect:"
-    curl -sSI http://home.xn--wersdrfer-47a.de/
-    @echo ""
-    @echo "2. Testing HTTPS (401 from a public address, 200 from LAN or Tailscale):"
-    curl -sSI https://home.xn--wersdrfer-47a.de/
-    @echo ""
-    @echo "3. Check Traefik status on macmini:"
-    ssh root@macmini.tailde2ec.ts.net "systemctl status traefik --no-pager | head -20"
+    #!/usr/bin/env bash
+    failed=0
+    echo "1. Testing HTTP redirect:"
+    curl -sSI --max-time 10 http://home.xn--wersdrfer-47a.de/ || failed=1
+    echo ""
+    echo "2. Testing HTTPS (401 from a public address, 200 from LAN or Tailscale):"
+    curl -sSI --max-time 10 https://home.xn--wersdrfer-47a.de/ || failed=1
+    echo ""
+    echo "3. Check Traefik status on macmini:"
+    ssh root@macmini.tailde2ec.ts.net "systemctl status traefik --no-pager | head -20" || failed=1
+    exit "$failed"
 
 # View Traefik logs
 traefik-logs:

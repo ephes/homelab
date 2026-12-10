@@ -259,7 +259,7 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_HSTS_SECONDS = 31536000  # 1 year
+SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30  # 30 days
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 X_FRAME_OPTIONS = "DENY"
@@ -276,7 +276,7 @@ cookie on the parent domain forge admin requests.
 ```python
 STORAGES = {
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
 ```
@@ -417,8 +417,12 @@ Debug mode is not an environment variable: `config.settings.local` enables it,
 | `DATABASE_URL` | Database connection string | `sqlite:///db.sqlite3` |
 | `DJANGO_ADMIN_URL` | Admin panel URL path | `admin/` |
 | `DJANGO_CACHE_LOCATION` | Cache file location | `/tmp/homelab_cache` |
-| `DJANGO_LOG_LEVEL` | Django logging level | `INFO` |
-| `HOMELAB_LOG_LEVEL` | App logging level | `DEBUG` |
+| `DJANGO_LOG_LEVEL` | Django logging level (not in production) | `INFO` |
+| `HOMELAB_LOG_LEVEL` | App logging level (not in production) | `DEBUG` |
+
+Production replaces the logging configuration with fixed levels (root and
+`django` at `WARNING`, `homelab` at `INFO`), so it ignores both log-level
+variables.
 
 ### Email Variables
 

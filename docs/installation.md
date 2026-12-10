@@ -39,19 +39,16 @@ just install
 
 ### Manual Installation
 
-If you prefer not to use the justfile:
+If you prefer not to use the justfile, run what `just install` runs. The
+dependencies come from `pyproject.toml` and are pinned in `uv.lock`; there are
+no `requirements*.txt` files:
 
 ```bash
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
+# Create .venv with the locked runtime and development dependencies
+uv sync
 
 # Install pre-commit hooks
-pre-commit install
+uv run pre-commit install
 ```
 
 ## Configuration
