@@ -7,12 +7,15 @@
     const status = filter.querySelector('[role="status"]');
 
     // Case- and accent-insensitive, independent of the browser locale.
-    // NFKD also unfolds ligatures ("ﬃ" -> "ffi"); "verfurth" finds "Verfürth",
-    // "strasse" finds "Straße", and a Greek final sigma matches the medial form.
+    // NFKD unfolds ligatures ("ﬃ" -> "ffi") and splits accents from their
+    // letters; only marks attached to a letter are dropped ("verfurth" finds
+    // "Verfürth"), so a standalone spacing accent such as "´" (NFKD: space +
+    // mark) stays searchable. "strasse" finds "Straße", and a Greek final
+    // sigma matches the medial form.
     function normalize(value) {
         return value
             .normalize("NFKD")
-            .replace(/\p{M}/gu, "")
+            .replace(/(?<![\s\p{M}])\p{M}+/gu, "")
             .toLowerCase()
             .replace(/ß/g, "ss")
             .replace(/ς/g, "σ");

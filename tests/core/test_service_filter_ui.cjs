@@ -117,7 +117,7 @@ test("the filter is revealed by the script and narrows tiles by name and descrip
 });
 
 test("case folding does not depend on word position or special lowercase forms", () => {
-    const page = loadDashboard([card("ΟΣΑ", "Greek"), card("Straßenbahn", "Fahrplan"), card("Minecraft", "Game"), card("Oﬃce", "Docs")]);
+    const page = loadDashboard([card("ΟΣΑ", "Greek"), card("Straßenbahn", "Fahrplan"), card("Minecraft", "Game"), card("Oﬃce", "Docs"), card("Café", "Menu ´ marks")]);
 
     page.type("ΟΣ");
     assert.deepEqual(page.visible(), ["ΟΣΑ"]);
@@ -132,6 +132,13 @@ test("case folding does not depend on word position or special lowercase forms",
 
     page.type("OFFICE");
     assert.deepEqual(page.visible(), ["Oﬃce"]);
+
+    page.type("cafe");
+    assert.deepEqual(page.visible(), ["Café"]);
+
+    page.type("´");
+    assert.deepEqual(page.visible(), ["Café"]);
+    assert.equal(page.status.textContent, "");
 });
 
 test("a filter without matches says so and clearing restores every tile", () => {
