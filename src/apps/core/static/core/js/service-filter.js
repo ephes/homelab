@@ -6,12 +6,12 @@
     const input = filter.querySelector("input");
     const status = filter.querySelector('[role="status"]');
 
-    // Case- and accent-insensitive, independent of the browser locale:
-    // "verfurth" finds "Verfürth", "strasse" finds "Straße", and a Greek
-    // final sigma matches the medial form so a typed prefix still matches.
+    // Case- and accent-insensitive, independent of the browser locale.
+    // NFKD also unfolds ligatures ("ﬃ" -> "ffi"); "verfurth" finds "Verfürth",
+    // "strasse" finds "Straße", and a Greek final sigma matches the medial form.
     function normalize(value) {
         return value
-            .normalize("NFD")
+            .normalize("NFKD")
             .replace(/\p{M}/gu, "")
             .toLowerCase()
             .replace(/ß/g, "ss")
