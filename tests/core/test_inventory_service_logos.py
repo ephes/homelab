@@ -316,8 +316,9 @@ def test_inventory_reports_an_empty_storage(db, logo_directory, options):
     if options:
         summary += "; 0 at least 0 seconds old"
     assert text.getvalue().splitlines() == [f"{summary}."]
+    # No file was scanned, so no database was queried.
     assert json.loads(data.getvalue()) == {
-        "databases": ["default"],
+        "databases": [],
         "min_age_seconds": options.get("min_age"),
         "total": 0,
         "unreferenced": 0,
@@ -339,11 +340,27 @@ def test_inventory_reports_when_the_filter_leaves_no_file(aged_logos):
     assert (payload["unreferenced"], payload["reported"], payload["files"]) == (3, 0, [])
 
 
-@pytest.mark.parametrize("value", ["-1", "ten", "1.5"])
-def test_inventory_rejects_an_invalid_min_age(logo_directory, value):
+@pytest.mark.parametrize(
+    ("args", "options", "option"),
+    [
+        (["--min-age", "-1"], {}, "--min-age"),
+        (["--min-age", "ten"], {}, "--min-age"),
+        (["--min-age", "1.5"], {}, "--min-age"),
+        (["--format", "yaml"], {}, "--format"),
+        ([], {"min_age": -1}, "--min-age"),
+        ([], {"min_age": 1.5}, "--min-age"),
+        ([], {"min_age": "10"}, "--min-age"),
+        ([], {"min_age": True}, "--min-age"),
+        ([], {"format": "yaml"}, "--format"),
+    ],
+)
+def test_inventory_rejects_invalid_options_before_scanning(logo_directory, monkeypatch, args, options, option):
+    scans = []
+    monkeypatch.setattr(inventory_service_logos, "_file_mtimes", lambda *scan: scans.append(scan))
     output = StringIO()
 
-    with pytest.raises(CommandError, match="--min-age"):
-        call_command("inventory_service_logos", "--min-age", value, stdout=output)
+    with pytest.raises(CommandError, match=option):
+        call_command("inventory_service_logos", *args, stdout=output, **options)
 
+    assert scans == []
     assert output.getvalue() == ""

@@ -360,8 +360,9 @@ at least `SECONDS`, so a file exactly that old is included. The summary line
 then adds how many files passed the filter. Without the option every
 unreferenced file is listed and the text output is unchanged.
 
-`--format json` prints one JSON object instead of text: `databases` (the checked
-aliases), `min_age_seconds` (`null` without a filter), `total` (scanned
+`--format json` prints one JSON object instead of text: `databases` (the
+aliases whose references were queried; empty when no file was scanned),
+`min_age_seconds` (`null` without a filter), `total` (scanned
 files), `unreferenced`, `reported` (unreferenced files that passed the filter)
 and `files`, a list of `{"name", "age_seconds"}` objects sorted by storage key.
 Both formats use the same scan and reference check. Age alone does not prove

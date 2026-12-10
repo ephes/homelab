@@ -1,4 +1,3 @@
-import argparse
 import json
 import os
 import stat
@@ -60,23 +59,13 @@ def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
     return files
 
 
-def _non_negative_seconds(value: str) -> int:
-    try:
-        seconds = int(value)
-    except ValueError:
-        seconds = -1
-    if seconds < 0:
-        raise argparse.ArgumentTypeError(f"expected a non-negative whole number of seconds, got {value!r}")
-    return seconds
-
-
 class Command(BaseCommand):
     help = "Report unreferenced files in service logo storage without changing files or rows."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--min-age",
-            type=_non_negative_seconds,
+            type=int,
             metavar="SECONDS",
             help="Only list unreferenced files whose age in whole seconds is at least SECONDS.",
         )
@@ -88,7 +77,12 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        min_age = options["min_age"]
+        # call_command() passes keyword options without argparse checks.
+        min_age, output_format = options["min_age"], options["format"]
+        if min_age is not None and (type(min_age) is not int or min_age < 0):
+            raise CommandError(f"--min-age must be a non-negative whole number of seconds, got {min_age!r}")
+        if output_format not in ("text", "json"):
+            raise CommandError(f"--format must be 'text' or 'json', got {output_format!r}")
         field = Service._meta.get_field("logo_file")
         storage = field.storage
         if not isinstance(storage, FileSystemStorage):
@@ -124,9 +118,10 @@ class Command(BaseCommand):
         ages = {name: max(0, int(now - files[name])) for name in sorted(unreferenced)}
         reported = {name: age for name, age in ages.items() if min_age is None or age >= min_age}
 
-        if options["format"] == "json":
+        if output_format == "json":
             payload = {
-                "databases": checked,
+                # Without scanned files no reference query runs.
+                "databases": checked if files else [],
                 "min_age_seconds": min_age,
                 "total": len(files),
                 "unreferenced": len(unreferenced),
