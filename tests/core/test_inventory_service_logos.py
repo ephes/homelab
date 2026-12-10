@@ -373,8 +373,11 @@ class UnconfiguredWriterRouter:
         return "retired" if model is Service else None
 
 
+@pytest.mark.parametrize("empty", [False, True])
 @pytest.mark.parametrize("options", [{}, {"format": "json"}])
-def test_inventory_refuses_to_report_when_the_writer_is_not_configured(db, logo_directory, settings, options):
+def test_inventory_refuses_to_report_when_the_writer_is_not_configured(db, logo_directory, settings, options, empty):
+    if empty:
+        (logo_directory / "partial.svg").unlink()
     settings.DATABASE_ROUTERS = [UnconfiguredWriterRouter()]
     output = StringIO()
 

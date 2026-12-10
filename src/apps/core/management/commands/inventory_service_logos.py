@@ -89,14 +89,14 @@ class Command(BaseCommand):
             raise CommandError("Service logo inventory incomplete: filesystem storage is required")
 
         using = router.db_for_write(Service)
+        if using not in list(connections):
+            # The reference loop only visits configured aliases.
+            raise CommandError(f"Service logo inventory incomplete: write database {using!r} is not configured")
         try:
             prefix = field.upload_to.rstrip("/")
             files = _file_mtimes(Path(storage.path(prefix)), prefix)
             unreferenced = set(files)
             checked = [using]
-            if files and using not in list(connections):
-                # The query loop below only visits configured aliases.
-                raise CommandError(f"Service logo inventory incomplete: write database {using!r} is not configured")
             if files:
                 # Admin cleanup keeps a file while any alias that can host
                 # Service rows references it, so the report checks the same set.
