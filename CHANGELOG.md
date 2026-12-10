@@ -7,7 +7,8 @@
   `<th scope="row">`, its badges and protocol colors now meet the WCAG AA
   contrast of 4.5:1 (before about 2.1:1 to 3.8:1), long values wrap, and the
   card spans the full row instead of forcing a second column on narrow
-  screens. Every page starts with a "Skip to main content" link, the
+  screens. Long dashboard group headings wrap as well. Every page starts with
+  a "Skip to main content" link that moves focus to the main area, the
   navigation marks the current page with `aria-current`, its icons are hidden
   from screen readers and the logout button is styled by class. Tile logos
   have an empty `alt`, since the service name follows as a heading, and the

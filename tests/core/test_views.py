@@ -316,7 +316,9 @@ def test_connection_info_page_is_accessible(client):
 
     skip_link = page.select_one("body > a.skip-link")
     assert skip_link is page.body.find(True), "the skip link must be the first focusable element"
-    assert page.select_one(skip_link["href"]).name == "main"
+    target = page.select_one(skip_link["href"])
+    assert target.name == "main"
+    assert target["tabindex"] == "-1", "the skip link target must be able to take focus"
 
 
 @pytest.mark.django_db

@@ -84,6 +84,11 @@ input:focus-visible {
     top: 0;
 }
 
+/* The skip link moves focus to main; the landmark itself needs no ring. */
+main:focus {
+    outline: none;
+}
+
 /* Container */
 .container {
     max-width: 1200px;
@@ -235,6 +240,7 @@ input:focus-visible {
     margin-bottom: 1rem;
     padding-bottom: 0.25rem;
     border-bottom: 1px solid var(--gray-300);
+    overflow-wrap: anywhere;
 }
 
 /* Services grid */
