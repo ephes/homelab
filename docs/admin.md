@@ -81,7 +81,8 @@ would add. A warning identifies a missing or nonregular packaged logo and
 the service that will use its icon fallback.
 
 The preview matches services by name on the database used for writes. It
-preserves service timestamps and stored files. Run
+preserves service timestamps and stored files and can run inside a transaction.
+Applying changes requires autocommit on the write database. Run
 `just manage add_default_services` to apply the defaults. This checks the
 current rows again, so edits made since the preview are taken into account.
 
