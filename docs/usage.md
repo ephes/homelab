@@ -87,7 +87,9 @@ just manage dumpdata --natural-primary core.service > services.json
 just manage loaddata services.json
 ```
 
-Imports match services by name. Copy uploaded logos separately, preserving their paths under `MEDIA_ROOT`.
+Fixtures exported with `--natural-primary` match services by name; older fixtures match by numeric ID.
+Copy uploaded logos separately without overwriting existing files; see
+[Bulk Import](services.md#bulk-import).
 
 ## Tips
 

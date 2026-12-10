@@ -366,7 +366,8 @@ admin.site.index_title = "Welcome to Homelab Admin"
 just manage dumpdata --natural-primary core.service --indent 2 > services.json
 ```
 
-Copy uploaded logos separately, preserving their paths under `MEDIA_ROOT/services/logos/`.
+Copy uploaded logos separately; see [Bulk Import](services.md#bulk-import) for
+importing the fixture and logos without overwriting existing files.
 
 ## Security Best Practices
 

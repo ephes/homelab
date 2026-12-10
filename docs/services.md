@@ -124,8 +124,15 @@ just manage dumpdata --natural-primary core.service --indent 2 > services.json
 ```
 
 Transfer the fixture to the destination and import it there. Django updates services
-with matching names and creates any missing services. Copy uploaded logos separately,
-preserving their paths under `MEDIA_ROOT/services/logos/`.
+with matching names and creates any missing services. Fixtures exported without
+`--natural-primary` (older backups) still load, but they match services by numeric ID
+and can overwrite an unrelated service with the same ID on another installation;
+re-export them with `--natural-primary` before transferring them.
+
+Copy uploaded logos separately into `MEDIA_ROOT/services/logos/` without overwriting
+existing files, for example with `rsync --ignore-existing`. If the destination already
+has a different file at the same path, copy the incoming logo under a new name and
+change that service's `logo_file` value in the fixture before loading it.
 
 ```bash
 just manage loaddata services.json
