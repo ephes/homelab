@@ -6,6 +6,9 @@
   Importing the fixture updates existing services by name and creates missing ones. Copy uploaded logos separately
   without overwriting existing files. Older fixtures without `--natural-primary` still load and match by numeric ID.
 
+- Preview new default services, retained entries and logo additions with
+  `add_default_services --dry-run` before updating the database or logo storage.
+
 - `inventory_service_logos` takes `--min-age SECONDS` to list only
   unreferenced logo files at least that old (the exact limit included) and
   `--format json` for a machine-readable report with the total, unreferenced

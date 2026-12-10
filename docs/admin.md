@@ -73,6 +73,18 @@ The admin dashboard shows:
 
 ## Managing Services
 
+### Preview default services
+
+Run `just manage add_default_services --dry-run` to see which catalog entries
+would be created or kept. A separate line identifies each logo the command
+would add. A warning identifies a missing or nonregular packaged logo and
+the service that will use its icon fallback.
+
+The preview matches services by name on the database used for writes. It
+preserves service timestamps and stored files. Run
+`just manage add_default_services` to apply the defaults. This checks the
+current rows again, so edits made since the preview are taken into account.
+
 ### Service List View
 
 The service list shows:

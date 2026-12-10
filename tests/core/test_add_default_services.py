@@ -25,6 +25,53 @@ RUSTFS_DESCRIPTION = (
 )
 
 
+def test_dry_run_matches_apply_without_writing(logo_dir, tmp_path, monkeypatch, django_assert_num_queries):
+    catalog = [
+        {"name": "New tile", "logo_filename": "missing.svg"},
+        {"name": "Needs logo", "logo_filename": "available.svg"},
+        {"name": "Complete tile", "logo_filename": "unused.svg"},
+    ]
+    monkeypatch.setattr(add_default_services.Command, "_default_services", lambda self: catalog)
+    monkeypatch.setattr(add_default_services, "__file__", str(tmp_path / "management" / "commands" / "seed.py"))
+    package = tmp_path / "static" / "core" / "logos"
+    package.mkdir(parents=True)
+    (package / "available.svg").write_bytes(b"<svg/>")
+    Service.objects.create(name="Needs logo")
+    complete = Service.objects.create(name="Complete tile")
+    complete.logo_file.save("owner.svg", ContentFile(b"owner logo"))
+    before = list(Service.objects.order_by("pk").values())
+    # A query routed to a read replica could preview a different set of rows.
+    monkeypatch.setattr(add_default_services.router, "db_for_read", lambda *args, **kwargs: "unused_replica")
+    preview, warnings = StringIO(), StringIO()
+    with django_assert_num_queries(3) as queries:
+        call_command("add_default_services", "--dry-run", stdout=preview, stderr=warnings)
+    assert all(query["sql"].startswith("SELECT") for query in queries.captured_queries)
+    assert list(Service.objects.order_by("pk").using("default").values()) == before
+    assert stored_logos(logo_dir) == ["owner.svg"]
+    assert (logo_dir / "owner.svg").read_bytes() == b"owner logo"
+    assert preview.getvalue().splitlines() == [
+        "Would create service: New tile",
+        "Would keep service: Needs logo",
+        "Would add logo for Needs logo",
+        "Would keep service: Complete tile",
+    ]
+    assert warnings.getvalue().splitlines() == ["Missing packaged logo missing.svg for New tile (using icon fallback)"]
+
+    applied, errors = StringIO(), StringIO()
+    call_command("add_default_services", stdout=applied, stderr=errors)
+    assert applied.getvalue().splitlines() == [
+        "Created service: New tile",
+        "Added logo for Needs logo",
+        "Kept service: Needs logo",
+        "Kept service: Complete tile",
+        "",
+        f"Total services in database: {len(before) + 1}",
+    ]
+    assert errors.getvalue() == warnings.getvalue()
+    assert stored_logos(logo_dir) == ["available.svg", "owner.svg"]
+    assert Service.objects.using("default").get(name="Needs logo").logo_file.name == "services/logos/available.svg"
+
+
 def test_add_default_services_includes_opsgate():
     call_command("add_default_services")
 

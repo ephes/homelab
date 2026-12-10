@@ -28,6 +28,20 @@ def open_regular_logo(path, flags):
     return fd
 
 
+def packaged_logo(service, filename, warnings):
+    if not filename or service.logo_file:
+        return None
+    path = Path(__file__).parent.parent.parent / "static" / "core" / "logos" / filename
+    try:
+        return open(path, "rb", opener=open_regular_logo)
+    except FileNotFoundError:
+        reason = "Missing"
+    except NonregularPackagedLogoError:
+        reason = "Nonregular"
+    warnings.append(f"{reason} packaged logo {filename} for {service.name} (using icon fallback)")
+    return None
+
+
 class Command(BaseCommand):
     help = "Create missing default services and fill missing logos"
 
@@ -414,12 +428,35 @@ class Command(BaseCommand):
             },
         ]
 
+    def add_arguments(self, parser):
+        parser.add_argument("--dry-run", action="store_true", help="Preview changes without writing services or logos.")
+
+    def preview(self, using):
+        services = Service.objects.using(using)
+        warnings = []
+        for entry in self._default_services():
+            name = entry["name"]
+            try:
+                service = services.get(name=name)
+            except Service.DoesNotExist:
+                service = Service(name=name)
+                self.stdout.write(f"Would create service: {name}")
+            else:
+                self.stdout.write(f"Would keep service: {service.name}")
+            source = packaged_logo(service, entry.get("logo_filename"), warnings)
+            if source is not None:
+                with source:
+                    self.stdout.write(f"Would add logo for {service.name}")
+        for warning in warnings:
+            self.stderr.write(self.style.WARNING(warning))
+
     def handle(self, *args, **options):
         using = router.db_for_write(Service)
+        if options["dry_run"]:
+            self.preview(using)
+            return
         if not transaction.get_autocommit(using=using):
             raise CommandError(f"add_default_services requires autocommit on database '{using}'.")
-
-        logos_dir = Path(__file__).parent.parent.parent / "static" / "core" / "logos"
 
         # Logo files are written to storage right away, but the service rows only
         # become permanent when the transaction commits. Remember every file this
@@ -445,65 +482,55 @@ class Command(BaseCommand):
 
         try:
             with transaction.atomic(using=using):
-                for service_data in self._default_services():
+                for entry in self._default_services():
+                    service_data = entry.copy()
                     logo_filename = service_data.pop("logo_filename", None)
 
                     service, created = Service.objects.using(using).get_or_create(
                         name=service_data["name"], defaults=service_data
                     )
 
-                    if logo_filename and not service.logo_file:
-                        logo_path = logos_dir / logo_filename
-                        try:
-                            source = open(logo_path, "rb", opener=open_regular_logo)
-                        except FileNotFoundError:
-                            warnings.append(
-                                f"Missing packaged logo {logo_filename} for {service.name} (using icon fallback)"
+                    source = packaged_logo(service, logo_filename, warnings)
+                    if source is not None:
+                        with source:
+                            opened = os.fstat(source.fileno())
+                            # Reserve and record an exclusively owned name
+                            # before copying any bytes so cleanup can remove
+                            # even a partially written logo.
+                            logo_field = service.logo_file.field
+                            reserved_name = logo_storage.save(
+                                logo_field.generate_filename(service, logo_filename),
+                                ContentFile(b""),
+                                max_length=logo_field.max_length,
                             )
-                        except NonregularPackagedLogoError:
-                            warnings.append(
-                                f"Nonregular packaged logo {logo_filename} for {service.name} (using icon fallback)"
-                            )
+                            stored_logo_names.append(reserved_name)
+                            remaining = opened.st_size
+                            with logo_storage.open(reserved_name, "wb") as destination:
+                                while remaining:
+                                    chunk = source.read(min(remaining, File.DEFAULT_CHUNK_SIZE))
+                                    if not chunk:
+                                        break
+                                    write_logo_chunk(destination, chunk)
+                                    remaining -= len(chunk)
+                            copied = os.fstat(source.fileno())
+                            if remaining or (
+                                copied.st_size,
+                                copied.st_mtime_ns,
+                                copied.st_ctime_ns,
+                            ) != (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns):
+                                raise OSError(f"Packaged logo changed while copying: {logo_filename}")
+                        # Storage I/O may outlive an owner edit. Reload and lock
+                        # before attaching, and write only the logo and revision.
+                        service = Service.objects.using(using).select_for_update().get(pk=service.pk)
+                        if service.logo_file:
+                            # Relinquish ownership before deletion: another
+                            # upload can reuse the freed name immediately.
+                            stored_logo_names.remove(reserved_name)
+                            self._remove_stored_logos(logo_storage, [reserved_name], using)
                         else:
-                            with source:
-                                opened = os.fstat(source.fileno())
-                                # Reserve and record an exclusively owned name
-                                # before copying any bytes so cleanup can remove
-                                # even a partially written logo.
-                                logo_field = service.logo_file.field
-                                reserved_name = logo_storage.save(
-                                    logo_field.generate_filename(service, logo_filename),
-                                    ContentFile(b""),
-                                    max_length=logo_field.max_length,
-                                )
-                                stored_logo_names.append(reserved_name)
-                                remaining = opened.st_size
-                                with logo_storage.open(reserved_name, "wb") as destination:
-                                    while remaining:
-                                        chunk = source.read(min(remaining, File.DEFAULT_CHUNK_SIZE))
-                                        if not chunk:
-                                            break
-                                        write_logo_chunk(destination, chunk)
-                                        remaining -= len(chunk)
-                                copied = os.fstat(source.fileno())
-                                if remaining or (
-                                    copied.st_size,
-                                    copied.st_mtime_ns,
-                                    copied.st_ctime_ns,
-                                ) != (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns):
-                                    raise OSError(f"Packaged logo changed while copying: {logo_filename}")
-                            # Storage I/O may outlive an owner edit. Reload and lock
-                            # before attaching, and write only the logo and revision.
-                            service = Service.objects.using(using).select_for_update().get(pk=service.pk)
-                            if service.logo_file:
-                                # Relinquish ownership before deletion: another
-                                # upload can reuse the freed name immediately.
-                                stored_logo_names.remove(reserved_name)
-                                self._remove_stored_logos(logo_storage, [reserved_name], using)
-                            else:
-                                service.logo_file.name = reserved_name
-                                service.save(using=using, update_fields=["logo_file", "updated_at"])
-                                messages.append(f"Added logo for {service.name}")
+                            service.logo_file.name = reserved_name
+                            service.save(using=using, update_fields=["logo_file", "updated_at"])
+                            messages.append(f"Added logo for {service.name}")
 
                     status = "Created" if created else "Kept"
                     messages.append(f"{status} service: {service.name}")
