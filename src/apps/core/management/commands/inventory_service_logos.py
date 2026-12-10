@@ -94,10 +94,15 @@ class Command(BaseCommand):
             files = _file_mtimes(Path(storage.path(prefix)), prefix)
             unreferenced = set(files)
             checked = [using]
+            if files and using not in list(connections):
+                # The query loop below only visits configured aliases.
+                raise CommandError(f"Service logo inventory incomplete: write database {using!r} is not configured")
             if files:
                 # Admin cleanup keeps a file while any alias that can host
                 # Service rows references it, so the report checks the same set.
                 # Stream one snapshot per alias and match exact storage keys.
+                # No SQL DISTINCT: a case- or accent-insensitive collation
+                # could merge different keys before the exact comparison.
                 for alias in connections:
                     if alias != using and not router.allow_migrate_model(alias, Service):
                         continue
@@ -108,7 +113,6 @@ class Command(BaseCommand):
                         .filter(logo_file__startswith=f"{prefix}/")
                         .order_by()
                         .values_list("logo_file", flat=True)
-                        .distinct()
                         .iterator()
                     )
         except (OSError, DatabaseError) as exc:

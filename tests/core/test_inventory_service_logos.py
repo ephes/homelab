@@ -79,7 +79,7 @@ def test_inventory_refuses_to_report_when_reference_lookup_fails(db, logo_direct
     output = StringIO()
 
     def fail_lookup(execute, sql, params, many, context):
-        if sql.startswith("SELECT DISTINCT"):
+        if "core_service" in sql:
             lookups.append(params)
             raise DatabaseError("reference lookup failed")
         return execute(sql, params, many, context)
@@ -111,6 +111,8 @@ def test_inventory_reads_prefix_references_in_one_query(db, logo_directory):
 
     # A single statement sees one database snapshot on every backend.
     assert len(lookups) == 1
+    # Exact matching happens in Python; SQL DISTINCT could merge keys under a collation.
+    assert "DISTINCT" not in lookups[0]
     lines = output.getvalue().splitlines()
     reported = [line.split(" age_seconds=")[0] for line in lines[:-1]]
     assert '"services/logos/first.svg"' not in reported
@@ -363,4 +365,20 @@ def test_inventory_rejects_invalid_options_before_scanning(logo_directory, monke
         call_command("inventory_service_logos", *args, stdout=output, **options)
 
     assert scans == []
+    assert output.getvalue() == ""
+
+
+class UnconfiguredWriterRouter:
+    def db_for_write(self, model, **hints):
+        return "retired" if model is Service else None
+
+
+@pytest.mark.parametrize("options", [{}, {"format": "json"}])
+def test_inventory_refuses_to_report_when_the_writer_is_not_configured(db, logo_directory, settings, options):
+    settings.DATABASE_ROUTERS = [UnconfiguredWriterRouter()]
+    output = StringIO()
+
+    with pytest.raises(CommandError, match="inventory incomplete: write database 'retired' is not configured"):
+        call_command("inventory_service_logos", stdout=output, **options)
+
     assert output.getvalue() == ""

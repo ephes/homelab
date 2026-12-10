@@ -379,7 +379,8 @@ disappear before they can be opened. The scan examines at most 10,000 directory
 entries. If a queued subdirectory has been replaced by the time it is opened,
 the inventory reports an incomplete scan without listing any files and exits
 with an error; in JSON mode it prints no object. Exceeding
-the limit or encountering another storage or database error has the same result.
+the limit, a Service write database that is not configured, or another
+storage or database error has the same result.
 If closing the directory also fails, the inventory reports the original scan
 error. A close failure after a successful scan still marks the inventory incomplete.
 

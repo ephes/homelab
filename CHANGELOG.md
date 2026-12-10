@@ -8,7 +8,10 @@
   and reported counts, the checked databases and the listed files. Both
   formats share the scan and the reference check over every routed Service
   database; an incomplete scan still fails without printing a report. The
-  default text output is unchanged. The command stays read-only.
+  default text output is unchanged. The command stays read-only. It now
+  fails instead of reporting when the routed Service write database is not
+  configured, and it compares logo references exactly without SQL
+  `DISTINCT`, which a case- or accent-insensitive collation could merge.
 
 - Accessibility of the connection page and the navigation. The
   connection-info page has no inline styles left; its row labels are
