@@ -160,14 +160,15 @@ dns-status:
     ssh root@macmini.tailde2ec.ts.net "systemctl is-active unbound unbound-blocklist.timer ddns-update.timer ddns-status-endpoint; systemctl status unbound --no-pager | head -5; jq .summary /var/lib/ddns/status.json"
 
 # Test the Traefik route for home.wersdörfer.de and show Traefik's state on macmini
-# Runs three checks and exits non-zero at the end if any of them failed:
-# 1. http://home.xn--wersdrfer-47a.de/ answers 301, 302, 307 or 308 with a
-#    redirect to exactly https://home.xn--wersdrfer-47a.de/;
-# 2. that HTTPS URL answers 200 (LAN, Tailscale) or 401 (public address);
-# 3. `systemctl status traefik` over SSH to macmini succeeds, which needs SSH
-#    to work and the unit to be active.
+# Test the Traefik route for home.wersdörfer.de and Traefik's state on macmini
 traefik-test:
     #!/usr/bin/env bash
+    # Runs three checks and exits non-zero at the end if any of them failed:
+    # 1. http://home.xn--wersdrfer-47a.de/ answers 301, 302, 307 or 308 with a
+    #    redirect to exactly https://home.xn--wersdrfer-47a.de/;
+    # 2. that HTTPS URL answers 200 (LAN, Tailscale) or 401 (public address);
+    # 3. `systemctl status traefik` over SSH to macmini succeeds, which needs
+    #    SSH to work and the unit to be active.
     url=https://home.xn--wersdrfer-47a.de/
     failed=0
     echo "1. HTTP redirect:"

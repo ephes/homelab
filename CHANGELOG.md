@@ -21,7 +21,7 @@
   recipes reach macmini over Tailscale like the others. `traefik-test` runs
   its three checks (redirect, HTTPS status, Traefik unit over SSH) and exits
   non-zero when any of them fails, where it used to print a hint and exit 0;
-  the recipe's comment states what each check expects. New: `just logs`
+  `just --show traefik-test` lists what each check expects. New: `just logs`
   (homelab journal on macmini) and `just docs-check` (`sphinx-build -W`).
 
 - Add a filter field above the dashboard tiles. It narrows the tiles by
