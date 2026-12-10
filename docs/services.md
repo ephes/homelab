@@ -345,7 +345,27 @@ and every other configured alias where the Django router allows Service
 migrations. For each file absent from the logo references of all these
 databases, it prints the storage key and its age in seconds based on the last
 modification time. Inactive services also protect their
-referenced logos.
+referenced logos. The summary line states how many scanned files are
+unreferenced and which databases were checked.
+
+Two options make the report repeatable:
+
+```bash
+just manage inventory_service_logos --min-age 86400
+just manage inventory_service_logos --format json --min-age 86400
+```
+
+`--min-age SECONDS` lists only unreferenced files whose age in whole seconds is
+at least `SECONDS`, so a file exactly that old is included. The summary line
+then adds how many files passed the filter. Without the option every
+unreferenced file is listed and the text output is unchanged.
+
+`--format json` prints one JSON object instead of text: `databases` (the checked
+aliases), `min_age_seconds` (`null` without a filter), `total` (scanned
+files), `unreferenced`, `reported` (unreferenced files that passed the filter)
+and `files`, a list of `{"name", "age_seconds"}` objects sorted by storage key.
+Both formats use the same scan and reference check. Age alone does not prove
+that a file can be deleted; the report only lists candidates.
 
 The inventory changes neither files nor rows. It observes the filesystem during
 the scan, then streams logo references under the storage prefix in one query per
@@ -356,7 +376,8 @@ appear unreferenced until its transaction commits. The report skips entries
 that disappear before their metadata is read and queued subdirectories that
 disappear before they can be opened. The scan examines at most 10,000 directory
 entries. If a queued subdirectory has been replaced by the time it is opened,
-the inventory reports an incomplete scan without listing any files. Exceeding
+the inventory reports an incomplete scan without listing any files and exits
+with an error; in JSON mode it prints no object. Exceeding
 the limit or encountering another storage or database error has the same result.
 If closing the directory also fails, the inventory reports the original scan
 error. A close failure after a successful scan still marks the inventory incomplete.

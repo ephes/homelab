@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import stat
@@ -59,10 +60,35 @@ def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
     return files
 
 
+def _non_negative_seconds(value: str) -> int:
+    try:
+        seconds = int(value)
+    except ValueError:
+        seconds = -1
+    if seconds < 0:
+        raise argparse.ArgumentTypeError(f"expected a non-negative whole number of seconds, got {value!r}")
+    return seconds
+
+
 class Command(BaseCommand):
     help = "Report unreferenced files in service logo storage without changing files or rows."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--min-age",
+            type=_non_negative_seconds,
+            metavar="SECONDS",
+            help="Only list unreferenced files whose age in whole seconds is at least SECONDS.",
+        )
+        parser.add_argument(
+            "--format",
+            choices=["text", "json"],
+            default="text",
+            help="Output format (default: text).",
+        )
+
     def handle(self, *args, **options):
+        min_age = options["min_age"]
         field = Service._meta.get_field("logo_file")
         storage = field.storage
         if not isinstance(storage, FileSystemStorage):
@@ -95,9 +121,24 @@ class Command(BaseCommand):
             raise CommandError(f"Service logo inventory incomplete: {exc}") from exc
 
         now = time()
-        for name in sorted(unreferenced):
-            age = max(0, int(now - files[name]))
+        ages = {name: max(0, int(now - files[name])) for name in sorted(unreferenced)}
+        reported = {name: age for name, age in ages.items() if min_age is None or age >= min_age}
+
+        if options["format"] == "json":
+            payload = {
+                "databases": checked,
+                "min_age_seconds": min_age,
+                "total": len(files),
+                "unreferenced": len(unreferenced),
+                "reported": len(reported),
+                "files": [{"name": name, "age_seconds": age} for name, age in reported.items()],
+            }
+            self.stdout.write(json.dumps(payload, indent=2))
+            return
+
+        for name, age in reported.items():
             self.stdout.write(f"{json.dumps(name)} age_seconds={age}")
-        self.stdout.write(
-            f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {', '.join(checked)}."
-        )
+        summary = f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {', '.join(checked)}"
+        if min_age is not None:
+            summary += f"; {len(reported)} at least {min_age} seconds old"
+        self.stdout.write(f"{summary}.")

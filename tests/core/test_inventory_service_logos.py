@@ -1,3 +1,4 @@
+import json
 import os
 from io import StringIO
 
@@ -57,7 +58,8 @@ def test_inventory_reports_scan_error_before_close_error(logo_directory, monkeyp
     assert output.getvalue() == ""
 
 
-def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory):
+@pytest.mark.parametrize("options", [{}, {"format": "json"}, {"format": "json", "min_age": 0}])
+def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory, options):
     # A non-directory at the configured storage prefix causes a real scan error.
     (logo_directory / "partial.svg").unlink()
     logo_directory.rmdir()
@@ -65,12 +67,13 @@ def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory):
     output = StringIO()
 
     with pytest.raises(CommandError, match="inventory incomplete"):
-        call_command("inventory_service_logos", stdout=output)
+        call_command("inventory_service_logos", stdout=output, **options)
 
     assert output.getvalue() == ""
 
 
-def test_inventory_refuses_to_report_when_reference_lookup_fails(db, logo_directory):
+@pytest.mark.parametrize("options", [{}, {"format": "json"}])
+def test_inventory_refuses_to_report_when_reference_lookup_fails(db, logo_directory, options):
     (logo_directory / "second.svg").touch()
     lookups = []
     output = StringIO()
@@ -82,7 +85,7 @@ def test_inventory_refuses_to_report_when_reference_lookup_fails(db, logo_direct
         return execute(sql, params, many, context)
 
     with connection.execute_wrapper(fail_lookup), pytest.raises(CommandError, match="reference lookup failed"):
-        call_command("inventory_service_logos", stdout=output)
+        call_command("inventory_service_logos", stdout=output, **options)
 
     assert len(lookups) == 1
     assert output.getvalue() == ""
@@ -229,3 +232,118 @@ def test_inventory_reports_nested_files_with_their_full_storage_key(db, logo_dir
     assert first.startswith('"services/logos/child/nested/orphan.svg" age_seconds=')
     assert second.startswith('"services/logos/partial.svg" age_seconds=')
     assert summary == "2 of 2 service logo files unreferenced on default."
+
+
+@pytest.fixture
+def aged_logos(db, logo_directory, monkeypatch):
+    # Fixed clock: ages are 99, 100 and 101 seconds; "referenced.svg" is in use.
+    monkeypatch.setattr(inventory_service_logos, "time", lambda: 10_000)
+    (logo_directory / "partial.svg").unlink()
+    for name, age in [("young.svg", 99), ("boundary.svg", 100), ("old.svg", 101), ("referenced.svg", 500)]:
+        path = logo_directory / name
+        path.touch()
+        os.utime(path, (10_000 - age, 10_000 - age))
+    Service.objects.create(name="Referenced", logo_file="services/logos/referenced.svg")
+
+
+def test_inventory_default_text_lists_every_unreferenced_file(aged_logos):
+    output = StringIO()
+
+    call_command("inventory_service_logos", stdout=output)
+
+    assert output.getvalue().splitlines() == [
+        '"services/logos/boundary.svg" age_seconds=100',
+        '"services/logos/old.svg" age_seconds=101',
+        '"services/logos/young.svg" age_seconds=99',
+        "3 of 4 service logo files unreferenced on default.",
+    ]
+
+
+def test_inventory_min_age_includes_the_exact_boundary(aged_logos):
+    output = StringIO()
+
+    call_command("inventory_service_logos", "--min-age", "100", stdout=output)
+
+    assert output.getvalue().splitlines() == [
+        '"services/logos/boundary.svg" age_seconds=100',
+        '"services/logos/old.svg" age_seconds=101',
+        "3 of 4 service logo files unreferenced on default; 2 at least 100 seconds old.",
+    ]
+
+
+def test_inventory_json_reports_counts_and_filtered_files(aged_logos):
+    output = StringIO()
+
+    call_command("inventory_service_logos", "--format", "json", "--min-age", "100", stdout=output)
+
+    assert json.loads(output.getvalue()) == {
+        "databases": ["default"],
+        "min_age_seconds": 100,
+        "total": 4,
+        "unreferenced": 3,
+        "reported": 2,
+        "files": [
+            {"name": "services/logos/boundary.svg", "age_seconds": 100},
+            {"name": "services/logos/old.svg", "age_seconds": 101},
+        ],
+    }
+
+
+def test_inventory_json_without_filter_reports_every_unreferenced_file(aged_logos):
+    output = StringIO()
+
+    call_command("inventory_service_logos", "--format", "json", stdout=output)
+
+    payload = json.loads(output.getvalue())
+    assert payload["min_age_seconds"] is None
+    assert (payload["total"], payload["unreferenced"], payload["reported"]) == (4, 3, 3)
+    assert [entry["name"] for entry in payload["files"]] == [
+        "services/logos/boundary.svg",
+        "services/logos/old.svg",
+        "services/logos/young.svg",
+    ]
+
+
+@pytest.mark.parametrize("options", [{}, {"min_age": 0}])
+def test_inventory_reports_an_empty_storage(db, logo_directory, options):
+    (logo_directory / "partial.svg").unlink()
+    text, data = StringIO(), StringIO()
+
+    call_command("inventory_service_logos", stdout=text, **options)
+    call_command("inventory_service_logos", format="json", stdout=data, **options)
+
+    summary = "0 of 0 service logo files unreferenced on default"
+    if options:
+        summary += "; 0 at least 0 seconds old"
+    assert text.getvalue().splitlines() == [f"{summary}."]
+    assert json.loads(data.getvalue()) == {
+        "databases": ["default"],
+        "min_age_seconds": options.get("min_age"),
+        "total": 0,
+        "unreferenced": 0,
+        "reported": 0,
+        "files": [],
+    }
+
+
+def test_inventory_reports_when_the_filter_leaves_no_file(aged_logos):
+    text, data = StringIO(), StringIO()
+
+    call_command("inventory_service_logos", "--min-age", "102", stdout=text)
+    call_command("inventory_service_logos", "--min-age", "102", "--format", "json", stdout=data)
+
+    assert text.getvalue().splitlines() == [
+        "3 of 4 service logo files unreferenced on default; 0 at least 102 seconds old."
+    ]
+    payload = json.loads(data.getvalue())
+    assert (payload["unreferenced"], payload["reported"], payload["files"]) == (3, 0, [])
+
+
+@pytest.mark.parametrize("value", ["-1", "ten", "1.5"])
+def test_inventory_rejects_an_invalid_min_age(logo_directory, value):
+    output = StringIO()
+
+    with pytest.raises(CommandError, match="--min-age"):
+        call_command("inventory_service_logos", "--min-age", value, stdout=output)
+
+    assert output.getvalue() == ""

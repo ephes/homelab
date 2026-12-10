@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `inventory_service_logos` takes `--min-age SECONDS` to list only
+  unreferenced logo files at least that old (the exact limit included) and
+  `--format json` for a machine-readable report with the total, unreferenced
+  and reported counts, the checked databases and the listed files. Both
+  formats share the scan and the reference check over every routed Service
+  database; an incomplete scan still fails without printing a report. The
+  default text output is unchanged. The command stays read-only.
+
 - Accessibility of the connection page and the navigation. The
   connection-info page has no inline styles left; its row labels are
   `<th scope="row">`, its badges and protocol colors now meet the WCAG AA
