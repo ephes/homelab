@@ -13,8 +13,8 @@
         return value
             .normalize("NFD")
             .replace(/\p{M}/gu, "")
-            .toUpperCase()
             .toLowerCase()
+            .replace(/ß/g, "ss")
             .replace(/ς/g, "σ");
     }
 

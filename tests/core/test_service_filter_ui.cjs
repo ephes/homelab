@@ -122,8 +122,10 @@ test("case folding does not depend on word position or special lowercase forms",
     page.type("ΟΣ");
     assert.deepEqual(page.visible(), ["ΟΣΑ"]);
 
-    page.type("STRASSE");
-    assert.deepEqual(page.visible(), ["Straßenbahn"]);
+    for (const query of ["STRASSE", "straße", "STRAẞE"]) {
+        page.type(query);
+        assert.deepEqual(page.visible(), ["Straßenbahn"], query);
+    }
 
     page.type("MINECRAFT");
     assert.deepEqual(page.visible(), ["Minecraft"]);
