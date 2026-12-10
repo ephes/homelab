@@ -10,13 +10,18 @@
   overlapping split-DNS pages are merged into one historical page,
   `docs/split-dns-history.md`. The stale `api.md` and `models.md` are removed;
   the maintained installation, admin, settings and testing pages are now part
-  of the Sphinx build, so their cross-links resolve.
+  of the Sphinx build, so their cross-links resolve. Their install steps and
+  production settings (HSTS, static storage, logging) now match the code.
 
 - Recipes: `dns-split-test` is removed (its host script never existed on
   macmini). `dns-status` no longer calls the retired Pi-hole and shows Unbound,
   its blocklist timer, the DDNS updater and its last summary. `dns-test` and
-  `traefik-test` query the punycode name, which `dig` and curl need. Traefik
-  recipes reach macmini over Tailscale like the others. New: `just logs`
+  `traefik-test` query the punycode name, which `dig` and curl need;
+  `dns-test` takes the local answer from the system resolver. Traefik
+  recipes reach macmini over Tailscale like the others. `traefik-test` runs
+  all three checks and exits non-zero when HTTP does not redirect to HTTPS,
+  HTTPS answers anything but 200 or 401, or the Traefik unit is not running
+  (it used to print a hint and exit 0). New: `just logs`
   (homelab journal on macmini) and `just docs-check` (`sphinx-build -W`).
 
 - Add a filter field above the dashboard tiles. It narrows the tiles by
