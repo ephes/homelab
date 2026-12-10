@@ -18,7 +18,17 @@ class NonregularPackagedLogoError(OSError):
 
 def open_regular_logo(path, flags):
     # A FIFO can block during open, before its descriptor can be checked.
-    fd = os.open(path, flags | os.O_NONBLOCK)
+    try:
+        fd = os.open(path, flags | os.O_NONBLOCK)
+    except OSError as error:
+        # Some nonregular files (a Unix socket) fail to open at all.
+        try:
+            mode = os.stat(path).st_mode
+        except OSError:
+            raise error from None
+        if not stat.S_ISREG(mode):
+            raise NonregularPackagedLogoError(path) from error
+        raise
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise NonregularPackagedLogoError(path)

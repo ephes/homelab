@@ -1,5 +1,6 @@
 import errno
 import os
+import socket
 from contextlib import contextmanager
 from io import StringIO
 from pathlib import Path
@@ -738,15 +739,22 @@ def test_postcommit_callback_failure_keeps_referenced_logos(logo_dir):
     assert "Removed logo file" not in stderr.getvalue()
 
 
-@pytest.mark.parametrize("is_directory", [False, True], ids=["missing", "directory"])
+@pytest.mark.parametrize("kind", ["missing", "directory", "socket"])
 def test_unavailable_packaged_logo_reports_fallback_without_interrupting_seed(
-    logo_dir, tmp_path, monkeypatch, client, is_directory
+    logo_dir, tmp_path, monkeypatch, client, request, kind
 ):
     packaged_logos = tmp_path / "static" / "core" / "logos"
     packaged_logos.mkdir(parents=True)
     (packaged_logos / "available.svg").write_bytes(b"<svg/>")
-    if is_directory:
+    if kind == "directory":
         (packaged_logos / "unavailable.svg").mkdir()
+    elif kind == "socket":
+        # A Unix socket cannot be opened at all; bind relative to stay under
+        # the AF_UNIX path length limit.
+        monkeypatch.chdir(packaged_logos)
+        unix_socket = socket.socket(socket.AF_UNIX)
+        unix_socket.bind("unavailable.svg")
+        request.addfinalizer(unix_socket.close)
     monkeypatch.setattr(
         add_default_services, "__file__", str(tmp_path / "management" / "commands" / "add_default_services.py")
     )
@@ -773,7 +781,7 @@ def test_unavailable_packaged_logo_reports_fallback_without_interrupting_seed(
         assert logo.read() == b"<svg/>"
     assert "Created service: Fallback service" in stdout.getvalue()
     assert "Added logo for Logo service" in stdout.getvalue()
-    reason = "Nonregular" if is_directory else "Missing"
+    reason = "Missing" if kind == "missing" else "Nonregular"
     assert stderr.getvalue().splitlines() == [
         f"{reason} packaged logo unavailable.svg for Fallback service (using icon fallback)"
     ]
