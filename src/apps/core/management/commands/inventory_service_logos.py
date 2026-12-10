@@ -60,9 +60,16 @@ def _file_mtimes(root: Path, prefix: str) -> dict[str, float]:
 
 
 class Command(BaseCommand):
-    help = "Report unreferenced files in service logo storage without changing files or rows."
+    help = (
+        "Report unreferenced service logo files and optionally missing referenced files without changing files or rows."
+    )
 
     def add_arguments(self, parser):
+        parser.add_argument(
+            "--include-missing",
+            action="store_true",
+            help="Also list referenced storage keys without a regular file under the logo prefix.",
+        )
         parser.add_argument(
             "--min-age",
             type=int,
@@ -97,7 +104,9 @@ class Command(BaseCommand):
             files = _file_mtimes(Path(storage.path(prefix)), prefix)
             unreferenced = set(files)
             checked = [using]
-            if files:
+            missing = set()
+            include_missing = options["include_missing"]
+            if files or include_missing:
                 # Admin cleanup keeps a file while any alias that can host
                 # Service rows references it, so the report checks the same set.
                 # Stream one snapshot per alias and match exact storage keys.
@@ -108,13 +117,18 @@ class Command(BaseCommand):
                         continue
                     if alias != using:
                         checked.append(alias)
-                    unreferenced.difference_update(
+                    references = (
                         Service.objects.using(alias)
                         .filter(logo_file__startswith=f"{prefix}/")
                         .order_by()
                         .values_list("logo_file", flat=True)
                         .iterator()
                     )
+                    for name in references:
+                        unreferenced.discard(name)
+                        # SQL prefix matching can be case-insensitive.
+                        if include_missing and name not in files and name.startswith(f"{prefix}/"):
+                            missing.add(name)
         except (OSError, DatabaseError) as exc:
             raise CommandError(f"Service logo inventory incomplete: {exc}") from exc
 
@@ -124,20 +138,26 @@ class Command(BaseCommand):
 
         if output_format == "json":
             payload = {
-                # Without scanned files no reference query runs.
-                "databases": checked if files else [],
+                "databases": checked if files or include_missing else [],
                 "min_age_seconds": min_age,
                 "total": len(files),
                 "unreferenced": len(unreferenced),
                 "reported": len(reported),
                 "files": [{"name": name, "age_seconds": age} for name, age in reported.items()],
             }
+            if include_missing:
+                payload.update(missing=len(missing), missing_files=sorted(missing))
             self.stdout.write(json.dumps(payload, indent=2))
             return
 
         for name, age in reported.items():
             self.stdout.write(f"{json.dumps(name)} age_seconds={age}")
+        if include_missing:
+            for name in sorted(missing):
+                self.stdout.write(f"missing {json.dumps(name)}")
         summary = f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {', '.join(checked)}"
         if min_age is not None:
             summary += f"; {len(reported)} at least {min_age} seconds old"
         self.stdout.write(f"{summary}.")
+        if include_missing:
+            self.stdout.write(f"Missing referenced service logo keys: {len(missing)}.")

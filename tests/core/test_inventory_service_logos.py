@@ -58,7 +58,9 @@ def test_inventory_reports_scan_error_before_close_error(logo_directory, monkeyp
     assert output.getvalue() == ""
 
 
-@pytest.mark.parametrize("options", [{}, {"format": "json"}, {"format": "json", "min_age": 0}])
+@pytest.mark.parametrize(
+    "options", [{}, {"format": "json"}, {"format": "json", "min_age": 0}, {"include_missing": True, "format": "json"}]
+)
 def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory, options):
     # A non-directory at the configured storage prefix causes a real scan error.
     (logo_directory / "partial.svg").unlink()
@@ -385,3 +387,32 @@ def test_inventory_refuses_to_report_when_the_writer_is_not_configured(db, logo_
         call_command("inventory_service_logos", stdout=output, **options)
 
     assert output.getvalue() == ""
+
+
+def test_inventory_after_restore_reads_references_even_with_empty_storage(db, logo_directory):
+    (logo_directory / "partial.svg").unlink()
+    key = "services/logos/shared.svg"
+    Service.objects.create(name="First", logo_file=key)
+    Service.objects.create(name="Second", logo_file=key)
+    Service.objects.create(name="Other prefix", logo_file="Services/logos/other.svg")
+    text, data = StringIO(), StringIO()
+    args = ["--include-missing", "--min-age", "86400"]
+
+    call_command("inventory_service_logos", *args, stdout=text)
+    call_command("inventory_service_logos", *args, "--format", "json", stdout=data)
+
+    assert text.getvalue().splitlines() == [
+        f'missing "{key}"',
+        "0 of 0 service logo files unreferenced on default; 0 at least 86400 seconds old.",
+        "Missing referenced service logo keys: 1.",
+    ]
+    assert json.loads(data.getvalue()) == {
+        "databases": ["default"],
+        "min_age_seconds": 86400,
+        "total": 0,
+        "unreferenced": 0,
+        "reported": 0,
+        "files": [],
+        "missing": 1,
+        "missing_files": [key],
+    }

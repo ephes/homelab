@@ -347,7 +347,22 @@ modification time. Inactive services also protect their
 referenced logos. The summary line states how many scanned files are
 unreferenced and which databases were checked.
 
-Two options make the report repeatable:
+After restoring the database and media, check for referenced logos that still
+need to be restored:
+
+```bash
+just manage inventory_service_logos --include-missing
+```
+
+This checks all eligible databases even when the logo directory is empty or
+absent. It lists each exact storage key under `services/logos/` that lacks a
+scanned regular file once, including keys shared by several services or databases.
+The text report labels and counts missing keys separately. JSON adds `missing`
+(the count) and `missing_files` (the sorted keys). The age filter applies only
+to existing files. Pause uploads for a stable comparison, since a concurrent
+upload can briefly appear missing. The command only reports what it finds.
+
+To filter existing files or select JSON output:
 
 ```bash
 just manage inventory_service_logos --min-age 86400
@@ -360,7 +375,7 @@ then adds how many files passed the filter. Without the option every
 unreferenced file is listed and the text output is unchanged.
 
 `--format json` prints one JSON object instead of text: `databases` (the
-aliases whose references were queried; empty when no file was scanned),
+aliases whose references were queried; empty when no file was scanned and `--include-missing` was omitted),
 `min_age_seconds` (`null` without a filter), `total` (scanned
 files), `unreferenced`, `reported` (unreferenced files that passed the filter)
 and `files`, a list of `{"name", "age_seconds"}` objects sorted by storage key.

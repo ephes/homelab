@@ -123,6 +123,7 @@ def test_logo_inventory_honors_references_on_every_service_writer(settings, tmp_
                 Service(name="Different case", logo_file="services/logos/Orphan.svg"),
             ]
         )
+    Service.objects.using("secondary").create(name="Only secondary", logo_file="services/logos/secondary.svg")
     lookups = []
     output = StringIO()
 
@@ -135,8 +136,13 @@ def test_logo_inventory_honors_references_on_every_service_writer(settings, tmp_
         connections["default"].execute_wrapper(record_lookup),
         connections["secondary"].execute_wrapper(record_lookup),
     ):
-        call_command("inventory_service_logos", stdout=output)
+        call_command("inventory_service_logos", "--include-missing", stdout=output)
 
+    assert [line for line in output.getvalue().splitlines() if line.startswith("missing ")] == [
+        'missing "services/logos/Orphan.svg"',
+        'missing "services/logos/missing.svg"',
+        'missing "services/logos/secondary.svg"',
+    ]
     assert lookups == [("default", ("services/logos/%",)), ("secondary", ("services/logos/%",))]
     assert output.getvalue().count("age_seconds=") == 1
     assert f'"{orphan}"' in output.getvalue()

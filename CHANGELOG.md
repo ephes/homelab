@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- After a restore, run `inventory_service_logos --include-missing` to list and
+  count missing referenced logo keys in text or JSON, even with empty storage.
+
 - Export services with `dumpdata --natural-primary core.service` to transfer them between installations.
   Importing the fixture updates existing services by name and creates missing ones. Copy uploaded logos separately
   without overwriting existing files. Older fixtures without `--natural-primary` still load and match by numeric ID.
