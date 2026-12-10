@@ -280,8 +280,9 @@ qBittorrent's original `https://torrent.wersdörfer.de`, both spellings of the
 GoToSocial URL, or the Heis and Marina staging URLs). Seeds without a URL
 (RustFS and Minecraft) are matched by their exact name and an empty URL. The
 comparison is exact, including case. The migration cannot tell who created a
-tile: a tile the owner added with exactly a seed URL joins that seed's group,
-and every tile with any other URL stays under **Other**. Assigned tiles get a
+tile: an uncategorized tile the owner added with exactly a seed URL joins that
+seed's group, and an uncategorized tile with any other URL stays under
+**Other**. A tile that already has a category keeps it, whatever its URL. Assigned tiles get a
 new revision stamp, which also replaces the millisecond stamp that migrations
 `0023` and `0024` wrote with the database's `Now()` and that the admin's
 stale-form check could not match. The reverse migration keeps the categories;

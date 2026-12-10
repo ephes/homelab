@@ -92,13 +92,15 @@ def assign_seed_service_categories(apps, schema_editor):
     candidates = services.filter(
         Q(url__in=SEED_URL_CATEGORIES) | Q(url="", name__in=URLLESS_SEED_CATEGORIES), category=""
     )
-    # A Python datetime, not the database's Now(): SQLite's Now() keeps only
-    # milliseconds, which the admin's revision check would never match again.
-    now = timezone.now()
     for pk, url, name in candidates.values_list("pk", "url", "name"):
         category = seed_category(url, name)
         if category:
-            services.filter(pk=pk, category="").update(category=category, updated_at=now)
+            # Only while the row still has the URL and name that were checked.
+            # A Python datetime, not the database's Now(): SQLite's Now() keeps
+            # only milliseconds, which the admin's revision check never matches.
+            services.filter(pk=pk, category="", url=url, name=name).update(
+                category=category, updated_at=timezone.now()
+            )
 
 
 class Migration(migrations.Migration):

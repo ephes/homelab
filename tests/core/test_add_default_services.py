@@ -823,6 +823,20 @@ def test_every_seed_has_the_category_that_migration_0026_assigns():
     assert set(migration.URLLESS_SEED_CATEGORIES) == {seed["name"] for seed in seeds if not seed["url"]}
 
 
+def test_migration_0026_matches_seed_urls_and_names_exactly():
+    from importlib import import_module
+
+    seed_category = import_module("apps.core.migrations.0026_assign_seed_service_categories").seed_category
+
+    assert seed_category("https://media.home.xn--wersdrfer-47a.de/", "Anything") == "Media & Games"
+    assert seed_category("", "Minecraft") == "Media & Games"
+    # A case-insensitive database collation could return these as candidates.
+    assert seed_category("https://MEDIA.home.xn--wersdrfer-47a.de/", "Jellyfin") is None
+    assert seed_category("https://media.home.xn--wersdrfer-47a.de", "Jellyfin") is None
+    assert seed_category("", "minecraft") is None
+    assert seed_category("", "Jellyfin") is None
+
+
 def test_seeded_services_get_their_category(logo_dir):
     call_command("add_default_services", stdout=StringIO())
 

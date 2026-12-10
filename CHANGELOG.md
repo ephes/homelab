@@ -9,7 +9,8 @@
   Documents, Operations, Mail & Social, Media & Games, Publishing, Client
   Projects) only to installed tiles whose URL is exactly a current or
   historical seed URL, or for RustFS and Minecraft that carry their exact seed
-  name without a URL; every other tile stays under "Other" until edited. The
+  name without a URL, and only while they have no category yet; every other
+  uncategorized tile stays under "Other" until edited. The
   assigned tiles get a fresh revision stamp, so the admin can again save the
   GoToSocial, Heis and Marina tiles that migrations `0023` and `0024` had
   stamped with millisecond precision. The tile filter hides a group's
