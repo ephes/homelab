@@ -8,14 +8,15 @@
 
     // Case- and accent-insensitive, independent of the browser locale.
     // NFKD unfolds ligatures ("ﬃ" -> "ffi") and splits accents from their
-    // letters; only marks attached to a letter are dropped ("verfurth" finds
-    // "Verfürth"), so a standalone spacing accent such as "´" (NFKD: space +
-    // mark) stays searchable. "strasse" finds "Straße", and a Greek final
+    // letters; only marks that follow a base character are dropped ("verfurth"
+    // finds "Verfürth"), so a standalone accent such as "´" (NFKD: space +
+    // mark) or a leading combining mark stays searchable. No lookbehind, so
+    // older Safari versions parse the script. "strasse" finds "Straße", and a Greek final
     // sigma matches the medial form.
     function normalize(value) {
         return value
             .normalize("NFKD")
-            .replace(/(?<![\s\p{M}])\p{M}+/gu, "")
+            .replace(/([^\s\p{M}])\p{M}+/gu, "$1")
             .toLowerCase()
             .replace(/ß/g, "ss")
             .replace(/ς/g, "σ");

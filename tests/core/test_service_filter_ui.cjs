@@ -116,6 +116,11 @@ test("the filter is revealed by the script and narrows tiles by name and descrip
     assert.deepEqual(page.visible(), ["Paperless"]);
 });
 
+test("the filter script avoids regular expression lookbehind for older Safari", () => {
+    const source = readFileSync(resolve(staticDir, "service-filter.js"), "utf8");
+    assert.doesNotMatch(source, /\(\?<[=!]/);
+});
+
 test("case folding does not depend on word position or special lowercase forms", () => {
     const page = loadDashboard([card("ΟΣΑ", "Greek"), card("Straßenbahn", "Fahrplan"), card("Minecraft", "Game"), card("Oﬃce", "Docs"), card("Café", "Menu ´ marks")]);
 
@@ -139,6 +144,9 @@ test("case folding does not depend on word position or special lowercase forms",
     page.type("´");
     assert.deepEqual(page.visible(), ["Café"]);
     assert.equal(page.status.textContent, "");
+
+    page.type("\u0301");
+    assert.deepEqual(page.visible(), ["Café"]);
 });
 
 test("a filter without matches says so and clearing restores every tile", () => {
