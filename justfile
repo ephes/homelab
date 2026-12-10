@@ -160,18 +160,28 @@ dns-status:
     ssh root@macmini.tailde2ec.ts.net "systemctl is-active unbound unbound-blocklist.timer ddns-update.timer ddns-status-endpoint; systemctl status unbound --no-pager | head -5; jq .summary /var/lib/ddns/status.json"
 
 # Test the Traefik route for home.wersdörfer.de and show Traefik's state on macmini
-# Runs all three checks and fails at the end if any of them failed.
+# Runs all three checks and fails at the end if any of them failed: HTTP must
+# redirect to HTTPS, HTTPS must answer 200 (LAN, Tailscale) or 401 (public).
 traefik-test:
     #!/usr/bin/env bash
+    url=https://home.xn--wersdrfer-47a.de/
     failed=0
-    echo "1. Testing HTTP redirect:"
-    curl -sSI --max-time 10 http://home.xn--wersdrfer-47a.de/ || failed=1
-    echo ""
-    echo "2. Testing HTTPS (401 from a public address, 200 from LAN or Tailscale):"
-    curl -sSI --max-time 10 https://home.xn--wersdrfer-47a.de/ || failed=1
-    echo ""
-    echo "3. Check Traefik status on macmini:"
-    ssh root@macmini.tailde2ec.ts.net "systemctl status traefik --no-pager | head -20" || failed=1
+    echo "1. HTTP redirect:"
+    result=$(curl -sS -o /dev/null --max-time 10 -w '%{http_code} %{redirect_url}' http://home.xn--wersdrfer-47a.de/) || failed=1
+    echo "   ${result:-no response}"
+    case "$result" in
+        "301 $url" | "302 $url" | "307 $url" | "308 $url") ;;
+        *) echo "   expected a redirect to $url"; failed=1 ;;
+    esac
+    echo "2. HTTPS:"
+    code=$(curl -sS -o /dev/null --max-time 10 -w '%{http_code}' "$url") || failed=1
+    echo "   ${code:-no response}"
+    case "$code" in
+        200 | 401) ;;
+        *) echo "   expected 200 (LAN, Tailscale) or 401 (public address)"; failed=1 ;;
+    esac
+    echo "3. Traefik status on macmini:"
+    ssh root@macmini.tailde2ec.ts.net "systemctl status traefik --no-pager --lines 10" || failed=1
     exit "$failed"
 
 # View Traefik logs
