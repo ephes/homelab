@@ -26,7 +26,11 @@ polling its status while its tile is not visible.
 Each "Open Service" link names its service for screen readers (for example
 "Open Service Grafana (opens in a new tab)"), opens in a new tab with
 `rel="noopener noreferrer"`, and links, buttons and the filter field show a
-visible outline when focused by keyboard.
+visible outline when focused by keyboard. A "Skip to main content" link
+appears as the first keyboard stop, the navigation marks the current page with
+`aria-current="page"`, and decorative icons and service logos (shown next to
+the service name) are hidden from screen readers. With "reduce motion" set in
+the operating system, tiles no longer lift on hover.
 
 ## Connection diagnostics
 
@@ -37,6 +41,9 @@ including IPv4-mapped IPv6 addresses for the IPv4 range. The response uses
 The forwarded-header preview shows at most 256 characters. For longer headers it
 shows an ellipsis and the last 255 characters. Client classification still uses
 the proxy-appended rightmost entry from the original header.
+Row labels are table row headers, and the connection-type badges and protocol
+colors meet the WCAG AA contrast ratio of 4.5:1; the ratios are noted next to
+the colors in `style.css`.
 
 ## Managing Services
 

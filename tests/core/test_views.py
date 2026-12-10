@@ -68,7 +68,9 @@ class TestHomeView:
 
         # Check that logo image tag is present
         assert '<img src="' in content
-        assert 'alt="Logo Service logo"' in content
+        # The logo sits next to a heading with the same name, so it is decorative.
+        assert 'alt=""' in content
+        assert 'alt="Logo Service logo"' not in content
         assert 'class="service-logo"' in content
 
         # Clean up
@@ -296,3 +298,31 @@ def test_third_party_assets_are_pinned_by_subresource_integrity(client):
         assert (attrs.get("integrity") or "").startswith(("sha384-", "sha512-")), attrs
         assert attrs.get("crossorigin") == "anonymous", attrs
         assert attrs.get("referrerpolicy") == "no-referrer", attrs
+
+
+@pytest.mark.django_db
+def test_connection_info_page_is_accessible(client):
+    page = BeautifulSoup(client.get(reverse("core:connection-info")).content, "html.parser")
+
+    row_headers = page.select(".connection-table tbody tr > :first-child")
+    assert [cell.name for cell in row_headers] == ["th"] * 6
+    assert all(cell.get("scope") == "row" for cell in row_headers)
+    assert not page.select("main [style]")
+    for icon in page.select("nav i.fas, main i.fas"):
+        assert icon.get("aria-hidden") == "true", icon
+
+    current = page.select('nav [aria-current="page"]')
+    assert [link["href"] for link in current] == [reverse("core:connection-info")]
+
+    skip_link = page.select_one("body > a.skip-link")
+    assert skip_link is page.body.find(True), "the skip link must be the first focusable element"
+    assert page.select_one(skip_link["href"]).name == "main"
+
+
+@pytest.mark.django_db
+def test_navigation_marks_home_as_current_page_and_logout_has_no_inline_style(admin_client):
+    page = BeautifulSoup(admin_client.get(reverse("core:home")).content, "html.parser")
+
+    assert [link["href"] for link in page.select('nav [aria-current="page"]')] == [reverse("core:home")]
+    assert page.select_one("#logout-form button")
+    assert not page.select("nav [style]")

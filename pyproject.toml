@@ -49,18 +49,6 @@ select = [
 quote-style = "double"
 indent-style = "space"
 
-[tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings.test"
-python_files = ["test_*.py", "*_test.py"]
-addopts = [
-    "-v",
-    "--tb=short",
-    "--strict-markers",
-    "--no-migrations",
-    "--reuse-db",
-]
-testpaths = ["tests"]
-
 [tool.coverage.run]
 source = ["src"]
 omit = [

@@ -31,7 +31,7 @@
             <div class="service-card">
                 <div class="service-icon">
                     {% if service.logo_file %}
-                        <img src="{{ service.logo_file.url }}" alt="{{ service.name }} logo" class="service-logo">
+                        <img src="{{ service.logo_file.url }}" alt="" class="service-logo">
                     {% elif service.icon %}
                         <i class="{{ service.icon }}" aria-hidden="true"></i>
                     {% else %}
