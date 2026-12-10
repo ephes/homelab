@@ -193,6 +193,15 @@ input:focus-visible {
     color: var(--gray-700);
 }
 
+/* Service groups */
+.service-group-title {
+    font-size: 1.5rem;
+    color: var(--gray-800);
+    margin-bottom: 1rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--gray-300);
+}
+
 /* Services grid */
 .services-grid {
     display: grid;

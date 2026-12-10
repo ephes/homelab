@@ -26,6 +26,7 @@
     // Minecraft power control) keep running while the tile is filtered out.
     const cards = Array.from(grid.querySelectorAll(".service-card"), (card) => ({
         card,
+        group: card.closest(".service-group"),
         text: normalize(
             [".service-name", ".service-description"]
                 .map((selector) => card.querySelector(selector)?.textContent ?? "")
@@ -33,14 +34,22 @@
         ),
     }));
 
+    const groups = new Set(cards.map(({ group }) => group).filter(Boolean));
+
     function apply() {
         const terms = normalize(input.value).split(/\s+/).filter(Boolean);
         let shown = 0;
-        for (const { card, text } of cards) {
+        const shownGroups = new Set();
+        for (const { card, group, text } of cards) {
             const match = terms.every((term) => text.includes(term));
             card.hidden = !match;
-            if (match) shown += 1;
+            if (match) {
+                shown += 1;
+                shownGroups.add(group);
+            }
         }
+        // A group heading without a matching tile is hidden with its section.
+        for (const group of groups) group.hidden = !shownGroups.has(group);
         status.textContent = shown === 0 ? `No services match “${input.value.trim()}”.` : "";
     }
 

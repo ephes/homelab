@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Group the dashboard tiles under headings by area. Services get a
+  `category` field (admin form, list column, filter, search and inline edit);
+  tiles without one appear under "Other", last. Groups follow the order of
+  their first tile. Migration `0026` assigns the built-in groups (Home &
+  Documents, Operations, Mail & Social, Media & Games, Publishing, Client
+  Projects) only to installed tiles that still link to an exact seed URL, or
+  for RustFS and Minecraft carry their exact seed name without a URL; owner
+  tiles stay under "Other" until edited. The tile filter hides a group's
+  heading while none of its tiles match. `docs/services.md` describes the
+  groups instead of the old order-range convention.
+
 - Bring the documentation and recipes up to the pyinfra deployment. README,
   `docs/deployment.md` and `docs/traefik-auth.md` name the ops-deploy modules
   `ops_deploy.services.homelab` and `ops_deploy.services.dns` (run from

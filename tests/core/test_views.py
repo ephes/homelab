@@ -3,6 +3,7 @@ Tests for core app views.
 """
 
 import pytest
+from bs4 import BeautifulSoup
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -109,6 +110,48 @@ class TestHomeView:
         assert '<i class="fas fa-server" aria-hidden="true"></i>' in content
 
         service.delete()
+
+
+def rendered_groups(client):
+    """Return [(heading, [tile names])] in page order."""
+    page = BeautifulSoup(client.get(reverse("core:home")).content, "html.parser")
+    return [
+        (
+            section.select_one(".service-group-title").get_text(strip=True),
+            [name.get_text(strip=True) for name in section.select(".service-name")],
+        )
+        for section in page.select("#services-grid > section.service-group")
+    ]
+
+
+@pytest.mark.django_db
+def test_home_view_groups_tiles_by_category_in_order_of_their_first_tile(client):
+    Service.objects.create(name="Grafana", category="Operations", order=3)
+    Service.objects.create(name="Home Assistant", category="Home", order=1)
+    Service.objects.create(name="Owner tile", order=0)
+    Service.objects.create(name="Nyxmon", category="Operations", order=2)
+    Service.objects.create(name="Paperless", category="Home", order=4)
+    Service.objects.create(name="Explicit other", category="Other", order=5)
+    Service.objects.create(name="Blank", category="  ", order=6)
+    Service.objects.create(name="Retired", category="Retired group", is_active=False)
+
+    assert rendered_groups(client) == [
+        ("Home", ["Home Assistant", "Paperless"]),
+        ("Operations", ["Nyxmon", "Grafana"]),
+        ("Other", ["Owner tile", "Explicit other", "Blank"]),
+    ]
+
+
+@pytest.mark.django_db
+def test_each_group_section_is_labelled_by_its_own_heading(client):
+    Service.objects.create(name="Grafana", category="Operations", order=1)
+    Service.objects.create(name="Jellyfin", category="Media <Games>", order=2)
+
+    page = BeautifulSoup(client.get(reverse("core:home")).content, "html.parser")
+    sections = page.select("section.service-group")
+
+    assert [page.find(id=s["aria-labelledby"]).get_text() for s in sections] == ["Operations", "Media <Games>"]
+    assert len({s["aria-labelledby"] for s in sections}) == 2
 
 
 @pytest.fixture

@@ -11,6 +11,22 @@ from .client_addresses import canonical_ip, client_address, is_tailscale
 from .models import Service
 
 FORWARDED_FOR_PREVIEW_LENGTH = 256
+UNCATEGORIZED_GROUP = "Other"
+
+
+def group_services(services):
+    """Order tiles for ``{% regroup services by group %}``.
+
+    Each tile gets a ``group`` attribute: its category, or "Other" when it has
+    none. Groups appear in the order of their first tile (by order, then name),
+    "Other" always last; tiles keep their order within a group.
+    """
+    groups: dict[str, list] = {}
+    for service in services:
+        service.group = service.category.strip() or UNCATEGORIZED_GROUP
+        groups.setdefault(service.group, []).append(service)
+    other = groups.pop(UNCATEGORIZED_GROUP, [])
+    return [service for members in [*groups.values(), other] for service in members]
 
 
 class HomeView(ListView):
@@ -25,6 +41,7 @@ class HomeView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["services"] = group_services(context["services"])
         context["minecraft_control_enabled"] = bool(settings.MINECRAFT_CONTROL_UNIT)
         return context
 

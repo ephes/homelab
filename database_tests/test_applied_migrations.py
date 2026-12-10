@@ -44,12 +44,14 @@ def test_logo_index_supports_exact_and_bulk_reference_checks(django_db_use_migra
 
     try:
         executor.migrate(previous)
-        Service.objects.bulk_create(
-            [Service(name=f"Indexed probe {i}", logo_file=f"services/logos/probe-{i}.svg") for i in range(1000)]
+        # The current model has columns that later migrations add.
+        OldService = executor.loader.project_state(previous).apps.get_model("core", "Service")
+        OldService.objects.bulk_create(
+            [OldService(name=f"Indexed probe {i}", logo_file=f"services/logos/probe-{i}.svg") for i in range(1000)]
             + [
-                Service(name="Shared owner 1", logo_file=shared),
-                Service(name="Shared owner 2", logo_file=shared),
-                Service(name="Case variant owner", logo_file=case_variant),
+                OldService(name="Shared owner 1", logo_file=shared),
+                OldService(name="Shared owner 2", logo_file=shared),
+                OldService(name="Case variant owner", logo_file=case_variant),
             ]
         )
         for lookup in (single, bulk):

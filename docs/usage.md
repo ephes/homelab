@@ -48,10 +48,12 @@ the proxy-appended rightmost entry from the original header.
    - **Name**: Service name
    - **URL**: Full URL with https://
    - **Icon**: Font Awesome class
+   - **Category**: Dashboard group heading (empty: "Other")
    - **Order**: Display position
 
 ### Service Organization
 
+- Tiles are grouped under their category; a group appears where its first tile would
 - Lower order numbers appear first
 - Use increments of 10 for easy reordering
 - Deactivate services to hide temporarily
@@ -81,6 +83,6 @@ just manage loaddata services.json
 ## Tips
 
 - Always use full URLs with protocol
-- Group related services with similar order numbers
+- Group related services with a shared category
 - Use descriptive names and icons
 - Test service URLs before adding

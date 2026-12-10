@@ -40,6 +40,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-home",
                 "logo_filename": "home-assistant.png",
                 "order": 1,
+                "category": "Home & Documents",
             },
             {
                 "name": "Nyxmon",
@@ -48,6 +49,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-chart-line",
                 "logo_filename": "nyxmon.png",
                 "order": 2,
+                "category": "Operations",
             },
             {
                 "name": "Unifi",
@@ -56,6 +58,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-network-wired",
                 "logo_filename": "unifi.png",
                 "order": 3,
+                "category": "Operations",
             },
             {
                 "name": "Paperless-ngx",
@@ -64,6 +67,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-file-alt",
                 "logo_filename": "paperless.png",
                 "order": 4,
+                "category": "Home & Documents",
             },
             {
                 "name": "FastDeploy",
@@ -71,6 +75,7 @@ class Command(BaseCommand):
                 "url": "https://deploy.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-rocket",
                 "order": 5,
+                "category": "Operations",
             },
             {
                 "name": "Vaultwarden",
@@ -79,6 +84,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-lock",
                 "logo_filename": "vaultwarden.svg",
                 "order": 6,
+                "category": "Home & Documents",
             },
             {
                 "name": "SnappyMail",
@@ -87,6 +93,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-envelope",
                 "logo_filename": "snappymail.svg",
                 "order": 7,
+                "category": "Mail & Social",
             },
             {
                 # MinIO was retired on 2026-11-17; migration 0018 turns its tile
@@ -101,6 +108,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-database",
                 "logo_filename": "rustfs.png",
                 "order": 8,
+                "category": "Operations",
             },
             {
                 "name": "Navidrome",
@@ -109,6 +117,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-music",
                 "logo_filename": "navidrome.png",
                 "order": 9,
+                "category": "Media & Games",
             },
             {
                 "name": "Jellyfin",
@@ -117,6 +126,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-film",
                 "logo_filename": "jellyfin.svg",
                 "order": 10,
+                "category": "Media & Games",
             },
             {
                 "name": "MeTube",
@@ -124,6 +134,7 @@ class Command(BaseCommand):
                 "url": "https://metube.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-cloud-download-alt",
                 "order": 11,
+                "category": "Media & Games",
             },
             {
                 "name": "Minecraft",
@@ -132,6 +143,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-cube",
                 "logo_filename": "minecraft.png",
                 "order": 12,
+                "category": "Media & Games",
             },
             {
                 "name": "PostfixAdmin",
@@ -140,6 +152,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-users-cog",
                 "logo_filename": "postfixadmin.svg",
                 "order": 13,
+                "category": "Mail & Social",
             },
             {
                 "name": "Fractal IPMI",
@@ -149,6 +162,7 @@ class Command(BaseCommand):
                 "logo_filename": "fractal-ipmi.svg",
                 "is_active": True,
                 "order": 14,
+                "category": "Operations",
             },
             {
                 "name": "Family Blog CMS",
@@ -157,6 +171,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-feather-alt",
                 "logo_filename": "wagtail.svg",
                 "order": 15,
+                "category": "Publishing",
             },
             {
                 "name": "Python Podcast CMS",
@@ -165,6 +180,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-podcast",
                 "logo_filename": "wagtail.svg",
                 "order": 16,
+                "category": "Publishing",
             },
             {
                 "name": "qBittorrent",
@@ -173,6 +189,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-magnet",
                 "logo_filename": "qbittorrent.svg",
                 "order": 17,
+                "category": "Media & Games",
             },
             {
                 "name": "GoToSocial",
@@ -180,6 +197,7 @@ class Command(BaseCommand):
                 "url": "https://fedi.python-podcast.de/",
                 "icon": "fas fa-comment-dots",
                 "order": 18,
+                "category": "Mail & Social",
             },
             {
                 "name": "Mastodon",
@@ -187,6 +205,7 @@ class Command(BaseCommand):
                 "url": "https://fedi.wersdoerfer.de/",
                 "icon": "fab fa-mastodon",
                 "order": 19,
+                "category": "Mail & Social",
             },
             # Open WebUI, order 20, was retired. Migration 0023 removes its tile.
             {
@@ -196,6 +215,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-cloud-upload-alt",
                 "logo_filename": "echoport.svg",
                 "order": 21,
+                "category": "Operations",
             },
             {
                 "name": "OpenClaw",
@@ -204,6 +224,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-robot",
                 "logo_filename": "openclaw.svg",
                 "order": 22,
+                "category": "Operations",
             },
             {
                 "name": "Voxhelm",
@@ -211,6 +232,7 @@ class Command(BaseCommand):
                 "url": "https://voxhelm.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-wave-square",
                 "order": 23,
+                "category": "Publishing",
             },
             {
                 "name": "Graphyard",
@@ -219,6 +241,7 @@ class Command(BaseCommand):
                 "icon": "fas fa-project-diagram",
                 "logo_filename": "graphyard.svg",
                 "order": 24,
+                "category": "Operations",
             },
             {
                 "name": "Grafana",
@@ -226,6 +249,7 @@ class Command(BaseCommand):
                 "url": "https://grafana.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-chart-area",
                 "order": 25,
+                "category": "Operations",
             },
             {
                 "name": "OpsGate",
@@ -233,6 +257,7 @@ class Command(BaseCommand):
                 "url": "https://opsgate.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-clipboard-check",
                 "order": 25,
+                "category": "Operations",
             },
             {
                 "name": "Archive",
@@ -242,6 +267,7 @@ class Command(BaseCommand):
                 "url": "https://archive.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-box-archive",
                 "order": 26,
+                "category": "Media & Games",
             },
             # Zellij (studio), order 27, was retired on 2026-11-27; migration 0022
             # deletes its installed tile.
@@ -255,6 +281,7 @@ class Command(BaseCommand):
                 "url": "https://recorder.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-microphone",
                 "order": 29,
+                "category": "Publishing",
             },
             {
                 "name": "Work",
@@ -262,6 +289,7 @@ class Command(BaseCommand):
                 "url": "https://work.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-tasks",
                 "order": 30,
+                "category": "Operations",
             },
             {
                 "name": "Haushalt",
@@ -269,6 +297,7 @@ class Command(BaseCommand):
                 "url": "https://haushalt.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-wallet",
                 "order": 31,
+                "category": "Home & Documents",
             },
             {
                 "name": "Opaq",
@@ -276,6 +305,7 @@ class Command(BaseCommand):
                 "url": "https://opaq.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-chart-line",
                 "order": 32,
+                "category": "Home & Documents",
             },
             {
                 "name": "Fallakte",
@@ -283,6 +313,7 @@ class Command(BaseCommand):
                 "url": "https://akte.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-folder-open",
                 "order": 33,
+                "category": "Home & Documents",
             },
             {
                 "name": "Chesslab",
@@ -290,6 +321,7 @@ class Command(BaseCommand):
                 "url": "https://chess.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-chess-knight",
                 "order": 34,
+                "category": "Media & Games",
             },
             {
                 "name": "Weeknotes",
@@ -297,6 +329,7 @@ class Command(BaseCommand):
                 "url": "https://weeknotes.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-inbox",
                 "order": 35,
+                "category": "Publishing",
             },
             {
                 "name": "Radarr",
@@ -304,6 +337,7 @@ class Command(BaseCommand):
                 "url": "https://radarr.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-film",
                 "order": 36,
+                "category": "Media & Games",
             },
             {
                 "name": "Sonarr",
@@ -311,6 +345,7 @@ class Command(BaseCommand):
                 "url": "https://sonarr.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-tv",
                 "order": 37,
+                "category": "Media & Games",
             },
             {
                 "name": "Prowlarr",
@@ -318,6 +353,7 @@ class Command(BaseCommand):
                 "url": "https://prowlarr.home.xn--wersdrfer-47a.de/",
                 "icon": "fas fa-list",
                 "order": 38,
+                "category": "Media & Games",
             },
             {
                 "name": "Durchreiche",
@@ -325,6 +361,7 @@ class Command(BaseCommand):
                 "url": "https://durchreiche.wersdoerfer.de/",
                 "icon": "fas fa-exchange-alt",
                 "order": 39,
+                "category": "Mail & Social",
             },
             # Client project sites.
             {
@@ -333,6 +370,7 @@ class Command(BaseCommand):
                 "url": "https://ggs.staging.django-cast.com/",
                 "icon": "fas fa-flask",
                 "order": 40,
+                "category": "Client Projects",
             },
             {
                 "name": "Projekt Villa Kunterbunt (Staging)",
@@ -340,6 +378,7 @@ class Command(BaseCommand):
                 "url": "https://villakunterbunt.staging.django-cast.com/",
                 "icon": "fas fa-flask",
                 "order": 41,
+                "category": "Client Projects",
             },
             {
                 "name": "Projekt Django Chat (Staging)",
@@ -347,6 +386,7 @@ class Command(BaseCommand):
                 "url": "https://djangochat.staging.django-cast.com/",
                 "icon": "fas fa-flask",
                 "order": 42,
+                "category": "Client Projects",
             },
             {
                 "name": "Projekt Heis",
@@ -354,6 +394,7 @@ class Command(BaseCommand):
                 "url": "https://fabian-heis.de/",
                 "icon": "fas fa-flask",
                 "order": 43,
+                "category": "Client Projects",
             },
             {
                 "name": "Projekt Marina",
@@ -361,6 +402,7 @@ class Command(BaseCommand):
                 "url": "https://marina-adler.de/",
                 "icon": "fas fa-flask",
                 "order": 44,
+                "category": "Client Projects",
             },
             {
                 "name": "Projekt Verfürth (Staging)",
@@ -368,6 +410,7 @@ class Command(BaseCommand):
                 "url": "https://verfuehrt.staging.django-cast.com/",
                 "icon": "fas fa-flask",
                 "order": 45,
+                "category": "Client Projects",
             },
         ]
 

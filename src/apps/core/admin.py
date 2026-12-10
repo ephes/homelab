@@ -97,12 +97,12 @@ class ServiceAdmin(admin.ModelAdmin):
     delete_selected_confirmation_template = "admin/core/service/delete_selected_confirmation.html"
     delete_confirmation_template = "admin/core/service/delete_confirmation.html"
     change_list_template = "admin/core/service/change_list.html"
-    list_display = ["name", "url", "is_active", "order", "created_at"]
-    list_filter = ["is_active", "created_at"]
-    search_fields = ["name", "description"]
+    list_display = ["name", "url", "category", "is_active", "order", "created_at"]
+    list_filter = ["category", "is_active", "created_at"]
+    search_fields = ["name", "description", "category"]
     ordering = ["order", "name"]
-    list_editable = ["order", "is_active"]
-    fields = ["name", "description", "url", "icon", "logo_file", "is_active", "order", "original_revision"]
+    list_editable = ["category", "order", "is_active"]
+    fields = ["name", "description", "url", "icon", "logo_file", "category", "is_active", "order", "original_revision"]
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)

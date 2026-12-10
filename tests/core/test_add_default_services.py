@@ -43,6 +43,7 @@ def test_reseeding_preserves_owner_edits_and_adds_missing_defaults():
     service.description = "Owner description"
     service.url = "https://example.invalid/"
     service.icon = "fas fa-question"
+    service.category = "Owner group"
     service.is_active = False
     service.order = 99
     service.save()
@@ -805,3 +806,26 @@ def test_zellij_seed_url_matches_the_removal_migration():
     migration = import_module("apps.core.migrations.0022_remove_retired_zellij_tile")
 
     assert migration.ZELLIJ_URL == "https://zellij.home.xn--wersdrfer-47a.de/"
+
+
+def test_every_seed_has_the_category_that_migration_0026_assigns():
+    from importlib import import_module
+
+    migration = import_module("apps.core.migrations.0026_assign_seed_service_categories")
+    seeds = add_default_services.Command()._default_services()
+
+    for seed in seeds:
+        assert seed["category"], seed["name"]
+        if seed["url"]:
+            assert migration.SEED_URL_CATEGORIES[seed["url"]] == seed["category"], seed["name"]
+        else:
+            assert migration.URLLESS_SEED_CATEGORIES[seed["name"]] == seed["category"], seed["name"]
+    assert set(migration.URLLESS_SEED_CATEGORIES) == {seed["name"] for seed in seeds if not seed["url"]}
+
+
+def test_seeded_services_get_their_category(logo_dir):
+    call_command("add_default_services", stdout=StringIO())
+
+    assert Service.objects.get(name="Jellyfin").category == "Media & Games"
+    assert Service.objects.get(name="Projekt Heis").category == "Client Projects"
+    assert not Service.objects.filter(category="").exists()

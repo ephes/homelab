@@ -11,6 +11,7 @@ Services in Homelab represent any web-based application or tool you run on your 
 - **URL**: Direct link to the service
 - **Logo**: Custom logo file (PNG, JPG, SVG)
 - **Icon**: Font Awesome icon (fallback if no logo)
+- **Category**: Dashboard group heading
 - **Status**: Active or inactive
 - **Order**: Display position
 
@@ -70,6 +71,7 @@ class Service(models.Model):
     url = models.URLField(blank=True)
     icon = models.CharField(max_length=50, blank=True)
     logo_file = models.FileField(upload_to="services/logos/", blank=True)
+    category = models.CharField(max_length=50, blank=True, default="", db_default="")
     is_active = models.BooleanField(default=True)
     order = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -85,6 +87,7 @@ class Service(models.Model):
 | url | URL | No | Full URL including protocol |
 | logo_file | File | No | Custom logo image (PNG, JPG, SVG) |
 | icon | String | No | Font Awesome icon class (fallback) |
+| category | String | No | Dashboard group heading (up to 50 characters, empty: "Other") |
 | is_active | Boolean | Yes | Show/hide on dashboard |
 | order | Integer | Yes | Sort position (default: 0) |
 
@@ -138,18 +141,23 @@ just manage loaddata services.json
 
 ## Service Organization
 
-### Categorization Strategy
+### Dashboard Groups
 
-Use order ranges for categories:
+The dashboard groups tiles under a heading per **Category**. Tiles with the same
+category text form one group (the match is exact, so `Media` and `media` are two
+groups). A group appears at the position of its first tile by `order` (then
+name), and tiles keep their `order` within the group. Tiles without a category
+(or only whitespace) are listed under **Other**, which always comes last; a
+category literally named `Other` joins that group.
 
-```
-0-99:    Infrastructure (DNS, monitoring)
-100-199: Media (Plex, Jellyfin)
-200-299: Productivity (Nextcloud, Wiki)
-300-399: Development (GitLab, Jenkins)
-400-499: Home Automation
-500+:    Miscellaneous
-```
+The built-in services use these groups: Home & Documents, Operations,
+Mail & Social, Media & Games, Publishing and Client Projects. The names are a
+matter of taste. To rename a group or move a tile, change the category in the
+admin, either on the service page or inline in the service list; renaming a
+group means changing each of its tiles. The list can be filtered by category.
+
+The dashboard filter hides a group's heading together with its section while
+none of its tiles match.
 
 ### Naming Conventions
 
@@ -261,6 +269,19 @@ Migration `0024_switch_client_tiles_to_production` updates an installed tile whe
 its staging name and URL match, with or without a trailing slash in the URL, and
 the production tile name is available. It replaces the original seed description
 and preserves custom descriptions. Reversing the migration keeps these changes.
+
+Migration `0025_service_category` adds the `category` column with a database
+default of the empty string, so code without the field (a worker still running
+during the deploy, or a rollback) can still create services. Migration
+`0026_assign_seed_service_categories` then puts installed tiles into their
+dashboard groups, but only tiles without a category that still link to an exact
+seed URL, current or historical (such as the Logyard dashboard from migration
+`0014`, both spellings of the GoToSocial URL, or the Heis and Marina staging URLs).
+Seeds without a URL (RustFS and Minecraft) are matched by their exact name and an
+empty URL. Tiles the owner created or pointed elsewhere stay under **Other**. The
+reverse migration keeps the categories; reversing `0025` drops the column. New
+installations get the categories from `add_default_services`, which, as for every
+other field, does not change the category of an existing tile.
 
 After copying a missing logo, the command reloads the service under a database
 lock and saves only the logo and revision. Owner edits made during copying are
@@ -495,7 +516,8 @@ Check:
 
 ### Wrong Display Order
 
-- Lower `order` values appear first
+- Tiles are grouped by category first; see [Dashboard Groups](#dashboard-groups)
+- Within a group, lower `order` values appear first
 - Services with same order sort alphabetically
 - Negative values are allowed for priority items
 

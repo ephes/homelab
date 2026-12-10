@@ -503,3 +503,74 @@ def test_client_tile_switch_leaves_both_tiles_when_production_name_exists(before
     before = rows(model, "secondary")
 
     assert apply_client_tile_switch(model) == before
+
+
+CATEGORY_FIELD = ("core", "0025_service_category")
+CATEGORY_ASSIGNMENT = ("core", "0026_assign_seed_service_categories")
+
+
+@pytest.fixture
+def before_category_assignment(at_initial):
+    migrate("default", [CATEGORY_FIELD])
+    model = migrate("secondary", [CATEGORY_FIELD])
+    # Start without the rows that the historical seed migrations created.
+    model.objects.using("secondary").all().delete()
+    return model
+
+
+def test_category_assignment_matches_only_exact_seed_urls_and_urlless_seed_names(before_category_assignment):
+    model = before_category_assignment
+    services = model.objects.using("secondary")
+    model.objects.using("default").create(name="Jellyfin", url="https://media.home.xn--wersdrfer-47a.de/")
+    services.create(name="Renamed Jellyfin", url="https://media.home.xn--wersdrfer-47a.de/")
+    services.create(name="Logyard", url="https://grafana.home.xn--wersdrfer-47a.de/d/logyard-home/logyard-overview")
+    services.create(name="qBittorrent", url="https://torrent.home.wersdörfer.de")
+    services.create(name="Takahe", url="https://fedi.python-podcast.de")
+    services.create(name="RustFS", url="")
+    services.create(name="Minecraft", url="")
+    services.create(name="Jellyfin with path", url="https://media.home.xn--wersdrfer-47a.de/web/")
+    services.create(name="Punycode qBittorrent", url="https://torrent.home.xn--wersdrfer-47a.de")
+    services.create(name="Owner tile", url="")
+    services.create(name="Owner grouped", url="https://music.home.xn--wersdrfer-47a.de/", category="Owner group")
+    default_before = rows(model, "default")
+    unmatched = ("Jellyfin with path", "Punycode qBittorrent", "Owner tile", "Owner grouped")
+    untouched = list(services.filter(name__in=unmatched).order_by("pk").values())
+
+    migrate("secondary", [CATEGORY_ASSIGNMENT])
+
+    assert rows(model, "default") == default_before
+    assert dict(services.exclude(name__in=unmatched).values_list("name", "category")) == {
+        "Renamed Jellyfin": "Media & Games",
+        "Logyard": "Operations",
+        "qBittorrent": "Media & Games",
+        "Takahe": "Mail & Social",
+        "RustFS": "Operations",
+        "Minecraft": "Media & Games",
+    }
+    assert list(services.filter(name__in=unmatched).order_by("pk").values()) == untouched
+
+    after = rows(model, "secondary")
+    migrate("secondary", [CATEGORY_FIELD])
+    model = migrate("secondary", [CATEGORY_ASSIGNMENT])
+    assert rows(model, "secondary") == after  # The reverse is a no-op and a rerun keeps categories.
+
+
+def test_category_assignment_skips_urlless_seed_names_that_now_have_a_url(before_category_assignment):
+    model = before_category_assignment
+    services = model.objects.using("secondary")
+    services.create(name="Minecraft", url="https://minecraft.example/")
+    before = rows(model, "secondary")
+
+    migrate("secondary", [CATEGORY_ASSIGNMENT])
+
+    assert rows(model, "secondary") == before
+
+
+def test_code_without_the_category_field_can_still_create_services(before_category_assignment):
+    model = migrate("secondary", [CATEGORY_ASSIGNMENT])
+    loader = MigrationExecutor(connections["secondary"]).loader
+    old_model = loader.project_state([CLIENT_TILE_SWITCH]).apps.get_model("core", "Service")
+
+    old_model.objects.using("secondary").create(name="Rollback worker", url="https://media.home.xn--wersdrfer-47a.de/")
+
+    assert model.objects.using("secondary").get(name="Rollback worker").category == ""

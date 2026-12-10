@@ -78,13 +78,14 @@ The admin dashboard shows:
 The service list shows:
 - Name
 - URL  
+- Category
 - Active status
 - Order
 - Created date
 
 Features:
-- **Search**: Find services by name or description
-- **Filters**: Filter by active status or creation date
+- **Search**: Find services by name, description or category
+- **Filters**: Filter by category, active status or creation date
 - **Sorting**: Click column headers to sort
 - **Bulk actions**: Select multiple services for deletion
 
@@ -99,6 +100,7 @@ Features:
 | Description | Detailed information | "Personal cloud storage and file sync" |
 | URL | Full service URL | "https://cloud.example.com" |
 | Icon | Font Awesome class | "fas fa-cloud" |
+| Category | Dashboard group heading (empty: "Other") | "Media & Games" |
 | Is active | Show on dashboard | ✓ Checked |
 | Order | Display position | 10 |
 
@@ -112,7 +114,7 @@ Features:
 2. Modify fields as needed
 3. Save changes
 
-**Quick Edit**: In the list view, some fields (order, is_active) can be edited inline.
+**Quick Edit**: In the list view, some fields (category, order, is_active) can be edited inline.
 
 Change forms and quick edits carry the revision from when the page was opened.
 If another save changed the service, submission shows a conflict with your entered
@@ -269,11 +271,11 @@ The admin is configured to show useful columns:
 ```python
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
-    list_display = ['name', 'url', 'is_active', 'order', 'created_at']
-    list_filter = ['is_active', 'created_at']
-    search_fields = ['name', 'description']
+    list_display = ['name', 'url', 'category', 'is_active', 'order', 'created_at']
+    list_filter = ['category', 'is_active', 'created_at']
+    search_fields = ['name', 'description', 'category']
     ordering = ['order', 'name']
-    list_editable = ['order', 'is_active']
+    list_editable = ['category', 'order', 'is_active']
 ```
 
 ### Search Functionality

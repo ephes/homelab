@@ -9,6 +9,16 @@ class Service(models.Model):
     url = models.URLField(blank=True)
     icon = models.CharField(max_length=50, blank=True, help_text="Font Awesome icon class (fallback if no logo)")
     logo_file = models.FileField(upload_to="services/logos/", blank=True, help_text="Custom logo file (SVG, PNG, etc.)")
+    # db_default keeps inserts that omit the column working, so code without
+    # this field (workers still running during a deploy, or a rollback) can
+    # still create services after migration 0025.
+    category = models.CharField(
+        max_length=50,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Dashboard group heading. Tiles without one are listed under “Other”.",
+    )
     is_active = models.BooleanField(default=True)
     order = models.IntegerField(default=0, help_text="Display order (lower numbers appear first)")
     created_at = models.DateTimeField(auto_now_add=True)

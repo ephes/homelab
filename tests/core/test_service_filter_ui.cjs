@@ -30,13 +30,16 @@ function element(props = {}) {
     };
 }
 
-function card(name, description, extra = {}) {
+function card(name, description, extra = {}, group = null) {
     const parts = {
         ".service-name": { textContent: name },
         ".service-description": description === undefined ? null : { textContent: description },
         ...extra,
     };
-    return element({ querySelector: (selector) => parts[selector] ?? null });
+    return element({
+        querySelector: (selector) => parts[selector] ?? null,
+        closest: (selector) => (selector === ".service-group" ? group : null),
+    });
 }
 
 function loadDashboard(cards, { minecraftForm } = {}) {
@@ -114,6 +117,37 @@ test("the filter is revealed by the script and narrows tiles by name and descrip
 
     page.type("paper");
     assert.deepEqual(page.visible(), ["Paperless"]);
+});
+
+test("a group heading is hidden while none of its tiles match", () => {
+    const operations = element();
+    const media = element();
+    const cards = [
+        card("Grafana", "Metrics dashboards", {}, operations),
+        card("Nyxmon", "Monitoring", {}, operations),
+        card("Jellyfin", "Video server", {}, media),
+        card("Ungrouped", "Card outside any group"),
+    ];
+    const page = loadDashboard(cards);
+    const shown = () => [operations, media].map((group) => !group.hidden);
+    assert.deepEqual(shown(), [true, true]);
+
+    page.type("video");
+    assert.deepEqual(page.visible(), ["Jellyfin"]);
+    assert.deepEqual(shown(), [false, true]);
+
+    page.type("monitoring");
+    assert.deepEqual(shown(), [true, false]);
+
+    page.type("outside");
+    assert.deepEqual(page.visible(), ["Ungrouped"]);
+    assert.deepEqual(shown(), [false, false]);
+
+    page.type("nothing here");
+    assert.deepEqual(shown(), [false, false]);
+
+    page.type("");
+    assert.deepEqual(shown(), [true, true]);
 });
 
 test("the filter script avoids regular expression lookbehind for older Safari", () => {

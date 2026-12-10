@@ -52,7 +52,7 @@ def test_filter_is_rendered_hidden_until_the_script_reveals_it(client):
 
     assert '<div class="service-filter" hidden>' in content
     assert 'aria-controls="services-grid"' in content
-    assert '<div class="services-grid" id="services-grid">' in content
+    assert '<div class="service-groups" id="services-grid">' in content
     assert 'role="status"' in content
     assert "core/js/service-filter.js" in content
 

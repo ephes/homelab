@@ -20,38 +20,47 @@
 <script src="{% static 'core/js/service-filter.js' %}" defer></script>
 {% endif %}
 
-<div class="services-grid" id="services-grid">
-    {% for service in services %}
-    <div class="service-card">
-        <div class="service-icon">
-            {% if service.logo_file %}
-                <img src="{{ service.logo_file.url }}" alt="{{ service.name }} logo" class="service-logo">
-            {% elif service.icon %}
-                <i class="{{ service.icon }}" aria-hidden="true"></i>
-            {% else %}
-                <i class="fas fa-server" aria-hidden="true"></i>
-            {% endif %}
+{# The view orders services so that each group's tiles are adjacent. #}
+<div class="service-groups" id="services-grid">
+    {% regroup services by group as service_groups %}
+    {% for service_group in service_groups %}
+    <section class="service-group" aria-labelledby="service-group-{{ forloop.counter }}">
+        <h2 class="service-group-title" id="service-group-{{ forloop.counter }}">{{ service_group.grouper }}</h2>
+        <div class="services-grid">
+            {% for service in service_group.list %}
+            <div class="service-card">
+                <div class="service-icon">
+                    {% if service.logo_file %}
+                        <img src="{{ service.logo_file.url }}" alt="{{ service.name }} logo" class="service-logo">
+                    {% elif service.icon %}
+                        <i class="{{ service.icon }}" aria-hidden="true"></i>
+                    {% else %}
+                        <i class="fas fa-server" aria-hidden="true"></i>
+                    {% endif %}
+                </div>
+                <h3 class="service-name">{{ service.name }}</h3>
+                {% if service.description %}
+                    <p class="service-description">{{ service.description }}</p>
+                {% endif %}
+                {% if service.url %}
+                    <a href="{{ service.url }}" class="service-link" target="_blank" rel="noopener noreferrer">
+                        Open Service<span class="visually-hidden"> {{ service.name }} (opens in a new tab)</span>
+                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
+                {% if minecraft_control_enabled and service.name == "Minecraft" %}
+                    <form id="minecraft-power" class="minecraft-power" action="{% url 'core:minecraft-power' %}" method="post" lang="de">
+                        {% csrf_token %}
+                        <p role="status">Unbekannt</p>
+                        <button type="submit" class="service-link" disabled>Starten</button>
+                        <p role="alert"></p>
+                    </form>
+                    <script src="{% static 'core/js/minecraft.js' %}" defer></script>
+                {% endif %}
+            </div>
+            {% endfor %}
         </div>
-        <h3 class="service-name">{{ service.name }}</h3>
-        {% if service.description %}
-            <p class="service-description">{{ service.description }}</p>
-        {% endif %}
-        {% if service.url %}
-            <a href="{{ service.url }}" class="service-link" target="_blank" rel="noopener noreferrer">
-                Open Service<span class="visually-hidden"> {{ service.name }} (opens in a new tab)</span>
-                <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-            </a>
-        {% endif %}
-        {% if minecraft_control_enabled and service.name == "Minecraft" %}
-            <form id="minecraft-power" class="minecraft-power" action="{% url 'core:minecraft-power' %}" method="post" lang="de">
-                {% csrf_token %}
-                <p role="status">Unbekannt</p>
-                <button type="submit" class="service-link" disabled>Starten</button>
-                <p role="alert"></p>
-            </form>
-            <script src="{% static 'core/js/minecraft.js' %}" defer></script>
-        {% endif %}
-    </div>
+    </section>
     {% empty %}
     <div class="no-services">
         <p>No services configured yet.</p>
