@@ -363,9 +363,10 @@ admin.site.index_title = "Welcome to Homelab Admin"
 
 **Export data**:
 ```bash
-# From command line
-just manage dumpdata core.service --indent 2
+just manage dumpdata --natural-primary core.service --indent 2 > services.json
 ```
+
+Copy uploaded logos separately, preserving their paths under `MEDIA_ROOT/services/logos/`.
 
 ## Security Best Practices
 
@@ -434,14 +435,12 @@ queryset = Service.objects.all()
 service_admin.get_search_results(request, queryset, 'search_term')
 ```
 
-### Custom Admin Commands
-
-Create management commands for admin tasks:
+### Management Commands
 
 ```bash
-just manage promote_user username  # Make user admin
-just manage list_services          # List all services
-just manage backup_services        # Export services
+just manage createsuperuser           # Create an administrator account
+just manage add_default_services      # Populate the default services
+just manage inventory_service_logos   # Report unreferenced logo files
 ```
 
 ## Best Practices

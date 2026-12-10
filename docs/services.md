@@ -117,25 +117,17 @@ connection, with its existing no-op reverse. No new schema migration is needed.
 
 ### Bulk Import
 
-For multiple services, use Django's loaddata:
+On the source installation, export the services to a fixture.
 
 ```bash
-# Create services.json
-[
-  {
-    "model": "core.service",
-    "fields": {
-      "name": "Nextcloud",
-      "description": "Personal cloud storage",
-      "url": "https://cloud.home.local",
-      "icon": "fas fa-cloud",
-      "is_active": true,
-      "order": 10
-    }
-  }
-]
+just manage dumpdata --natural-primary core.service --indent 2 > services.json
+```
 
-# Import
+Transfer the fixture to the destination and import it there. Django updates services
+with matching names and creates any missing services. Copy uploaded logos separately,
+preserving their paths under `MEDIA_ROOT/services/logos/`.
+
+```bash
 just manage loaddata services.json
 ```
 
@@ -458,15 +450,7 @@ just shell
 
 ### Export/Import
 
-**Export current services**:
-```bash
-just manage dumpdata core.service --indent 2 > services_backup.json
-```
-
-**Import services**:
-```bash
-just manage loaddata services_backup.json
-```
+Follow the [bulk import instructions](#bulk-import) to transfer service records and their logos.
 
 ## Service Templates
 

@@ -1,8 +1,15 @@
 from django.db import models
 
 
+class ServiceManager(models.Manager):
+    def get_by_natural_key(self, name):
+        return self.get(name=name)
+
+
 class Service(models.Model):
     """Represents a service or application in the homelab."""
+
+    objects = ServiceManager()
 
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
@@ -29,6 +36,9 @@ class Service(models.Model):
         indexes = [models.Index(fields=["logo_file"], name="core_service_logo_file_idx")]
         verbose_name = "Service"
         verbose_name_plural = "Services"
+
+    def natural_key(self):
+        return (self.name,)
 
     def __str__(self):
         return self.name

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Export services with `dumpdata --natural-primary core.service` to transfer them between installations.
+  Importing the fixture updates existing services by name and creates missing ones. Copy uploaded logos separately.
+
 - `inventory_service_logos` takes `--min-age SECONDS` to list only
   unreferenced logo files at least that old (the exact limit included) and
   `--format json` for a machine-readable report with the total, unreferenced

@@ -81,11 +81,13 @@ Find more at [fontawesome.com](https://fontawesome.com/icons)
 
 ```bash
 # Export services
-just manage dumpdata core.service > services.json
+just manage dumpdata --natural-primary core.service > services.json
 
-# Import services  
+# Import services
 just manage loaddata services.json
 ```
+
+Imports match services by name. Copy uploaded logos separately, preserving their paths under `MEDIA_ROOT`.
 
 ## Tips
 
