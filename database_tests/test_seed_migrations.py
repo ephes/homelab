@@ -525,15 +525,25 @@ def test_category_assignment_matches_only_exact_seed_urls_and_urlless_seed_names
     services.create(name="Renamed Jellyfin", url="https://media.home.xn--wersdrfer-47a.de/")
     services.create(name="Logyard", url="https://grafana.home.xn--wersdrfer-47a.de/d/logyard-home/logyard-overview")
     services.create(name="qBittorrent", url="https://torrent.home.wersdörfer.de")
+    services.create(name="Old qBittorrent", url="https://torrent.wersdörfer.de")
     services.create(name="Takahe", url="https://fedi.python-podcast.de")
     services.create(name="RustFS", url="")
     services.create(name="Minecraft", url="")
     services.create(name="Jellyfin with path", url="https://media.home.xn--wersdrfer-47a.de/web/")
     services.create(name="Punycode qBittorrent", url="https://torrent.home.xn--wersdrfer-47a.de")
+    services.create(name="Case variant", url="https://MEDIA.home.xn--wersdrfer-47a.de/")
+    services.create(name="minecraft", url="")
     services.create(name="Owner tile", url="")
     services.create(name="Owner grouped", url="https://music.home.xn--wersdrfer-47a.de/", category="Owner group")
     default_before = rows(model, "default")
-    unmatched = ("Jellyfin with path", "Punycode qBittorrent", "Owner tile", "Owner grouped")
+    unmatched = (
+        "Jellyfin with path",
+        "Punycode qBittorrent",
+        "Case variant",
+        "minecraft",
+        "Owner tile",
+        "Owner grouped",
+    )
     untouched = list(services.filter(name__in=unmatched).order_by("pk").values())
 
     migrate("secondary", [CATEGORY_ASSIGNMENT])
@@ -543,11 +553,15 @@ def test_category_assignment_matches_only_exact_seed_urls_and_urlless_seed_names
         "Renamed Jellyfin": "Media & Games",
         "Logyard": "Operations",
         "qBittorrent": "Media & Games",
+        "Old qBittorrent": "Media & Games",
         "Takahe": "Mail & Social",
         "RustFS": "Operations",
         "Minecraft": "Media & Games",
     }
     assert list(services.filter(name__in=unmatched).order_by("pk").values()) == untouched
+    # The admin's stale-form check filters on the revision it read back.
+    for tile in services.exclude(name__in=unmatched):
+        assert services.filter(pk=tile.pk, updated_at=tile.updated_at).exists(), tile.name
 
     after = rows(model, "secondary")
     migrate("secondary", [CATEGORY_FIELD])

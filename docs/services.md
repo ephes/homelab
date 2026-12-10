@@ -274,12 +274,18 @@ Migration `0025_service_category` adds the `category` column with a database
 default of the empty string, so code without the field (a worker still running
 during the deploy, or a rollback) can still create services. Migration
 `0026_assign_seed_service_categories` then puts installed tiles into their
-dashboard groups, but only tiles without a category that still link to an exact
-seed URL, current or historical (such as the Logyard dashboard from migration
-`0014`, both spellings of the GoToSocial URL, or the Heis and Marina staging URLs).
-Seeds without a URL (RustFS and Minecraft) are matched by their exact name and an
-empty URL. Tiles the owner created or pointed elsewhere stay under **Other**. The
-reverse migration keeps the categories; reversing `0025` drops the column. New
+dashboard groups, but only tiles without a category whose URL is exactly a seed
+URL, current or historical (such as the Logyard dashboard from migration `0014`,
+qBittorrent's original `https://torrent.wersdörfer.de`, both spellings of the
+GoToSocial URL, or the Heis and Marina staging URLs). Seeds without a URL
+(RustFS and Minecraft) are matched by their exact name and an empty URL. The
+comparison is exact, including case. The migration cannot tell who created a
+tile: a tile the owner added with exactly a seed URL joins that seed's group,
+and every tile with any other URL stays under **Other**. Assigned tiles get a
+new revision stamp, which also replaces the millisecond stamp that migrations
+`0023` and `0024` wrote with the database's `Now()` and that the admin's
+stale-form check could not match. The reverse migration keeps the categories;
+reversing `0025` drops the column. New
 installations get the categories from `add_default_services`, which, as for every
 other field, does not change the category of an existing tile.
 

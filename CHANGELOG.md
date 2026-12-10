@@ -7,9 +7,12 @@
   tiles without one appear under "Other", last. Groups follow the order of
   their first tile. Migration `0026` assigns the built-in groups (Home &
   Documents, Operations, Mail & Social, Media & Games, Publishing, Client
-  Projects) only to installed tiles that still link to an exact seed URL, or
-  for RustFS and Minecraft carry their exact seed name without a URL; owner
-  tiles stay under "Other" until edited. The tile filter hides a group's
+  Projects) only to installed tiles whose URL is exactly a current or
+  historical seed URL, or for RustFS and Minecraft that carry their exact seed
+  name without a URL; every other tile stays under "Other" until edited. The
+  assigned tiles get a fresh revision stamp, so the admin can again save the
+  GoToSocial, Heis and Marina tiles that migrations `0023` and `0024` had
+  stamped with millisecond precision. The tile filter hides a group's
   heading while none of its tiles match. `docs/services.md` describes the
   groups instead of the old order-range convention.
 

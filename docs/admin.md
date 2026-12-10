@@ -283,6 +283,7 @@ class ServiceAdmin(admin.ModelAdmin):
 Search works across multiple fields:
 - Service name
 - Description
+- Category
 
 Search tips:
 - Partial matches work
@@ -292,6 +293,7 @@ Search tips:
 ### Filtering
 
 Available filters:
+- **Category**: one entry per category in use
 - **Is active**: Yes/No/All
 - **Created at**: Today/Past 7 days/This month/This year
 

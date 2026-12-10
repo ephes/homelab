@@ -1,14 +1,14 @@
 """Put seeded dashboard tiles into their dashboard groups.
 
-Only tiles that still carry an exact seed URL are assigned, so owner-created
-tiles and tiles the owner pointed elsewhere stay uncategorized ("Other"). Seeds
-without a URL are matched by their exact seed name and an empty URL instead.
-Tiles that already have a category keep it. The reverse is a no-op; reversing
-0025 drops the column.
+Only tiles whose URL is exactly a current or historical seed URL are assigned;
+every other tile stays uncategorized ("Other"). Seeds without a URL are matched
+by their exact seed name and an empty URL instead. Tiles that already have a
+category keep it. The reverse is a no-op; reversing 0025 drops the column.
 """
 
 from django.db import migrations
-from django.db.models.functions import Now
+from django.db.models import Q
+from django.utils import timezone
 
 HOME = "Home & Documents"
 OPERATIONS = "Operations"
@@ -47,6 +47,8 @@ SEED_URL_CATEGORIES = {
     "https://media.home.xn--wersdrfer-47a.de/": MEDIA,
     "https://metube.home.xn--wersdrfer-47a.de/": MEDIA,
     "https://torrent.home.wersdörfer.de": MEDIA,
+    # The URL migration 0007 wrote before commit 69ed3fc corrected it in place.
+    "https://torrent.wersdörfer.de": MEDIA,
     "https://radarr.home.xn--wersdrfer-47a.de/": MEDIA,
     "https://sonarr.home.xn--wersdrfer-47a.de/": MEDIA,
     "https://prowlarr.home.xn--wersdrfer-47a.de/": MEDIA,
@@ -77,14 +79,26 @@ URLLESS_SEED_CATEGORIES = {
 }
 
 
+def seed_category(url, name):
+    # Plain dict lookups compare exactly, whatever the database collation.
+    if url:
+        return SEED_URL_CATEGORIES.get(url)
+    return URLLESS_SEED_CATEGORIES.get(name)
+
+
 def assign_seed_service_categories(apps, schema_editor):
     Service = apps.get_model("core", "Service")
-    services = Service.objects.using(schema_editor.connection.alias).filter(category="")
-
-    for url, category in SEED_URL_CATEGORIES.items():
-        services.filter(url=url).update(category=category, updated_at=Now())
-    for name, category in URLLESS_SEED_CATEGORIES.items():
-        services.filter(name=name, url="").update(category=category, updated_at=Now())
+    services = Service.objects.using(schema_editor.connection.alias)
+    candidates = services.filter(
+        Q(url__in=SEED_URL_CATEGORIES) | Q(url="", name__in=URLLESS_SEED_CATEGORIES), category=""
+    )
+    # A Python datetime, not the database's Now(): SQLite's Now() keeps only
+    # milliseconds, which the admin's revision check would never match again.
+    now = timezone.now()
+    for pk, url, name in candidates.values_list("pk", "url", "name"):
+        category = seed_category(url, name)
+        if category:
+            services.filter(pk=pk, category="").update(category=category, updated_at=now)
 
 
 class Migration(migrations.Migration):
