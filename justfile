@@ -94,6 +94,10 @@ docs:
     cd docs && uv run make clean && uv run make html
     @echo "Documentation built at docs/_build/html/index.html"
 
+# Build documentation and fail on any Sphinx warning
+docs-check:
+    uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+
 # Serve documentation with auto-rebuild
 docs-serve:
     cd docs && uv run sphinx-autobuild . _build/html --port 8001
@@ -126,50 +130,52 @@ help:
     @echo ""
     @echo "Documentation:"
     @echo "  just docs         # Build HTML documentation"
+    @echo "  just docs-check   # Build docs, fail on any warning"
     @echo "  just docs-serve   # Serve docs with auto-rebuild"
     @echo "  just docs-open    # Build and open docs in browser"
     @echo ""
     @echo "Deployment:"
     @echo "  just deploy       # Deploy app via ops-control"
     @echo "  just remove       # Remove app from macmini"
+    @echo "  just logs         # Show homelab logs on macmini"
     @echo ""
-    @echo "DNS Testing:"
+    @echo "DNS and Traefik (DNS is deployed by ops-control):"
     @echo "  just dns-test     # Test DNS resolution"
-    @echo "  just dns-status   # Check DNS server status"
+    @echo "  just dns-status   # Show DNS state on macmini"
+    @echo "  just traefik-test # Test the Traefik route"
+    @echo "  just traefik-logs # Show Traefik logs on macmini"
 
-# Test DNS resolution
+# Show how home.wersdörfer.de resolves publicly and through this machine's resolver
 dns-test:
-    @echo "Testing external DNS resolution..."
-    @dig +short home.wersdörfer.de @8.8.8.8
+    @echo "Public answer (1.1.1.1, the WAN address):"
+    @dig +short home.xn--wersdrfer-47a.de @1.1.1.1
     @echo ""
-    @echo "Testing local DNS resolution (if configured)..."
-    @dig +short home.wersdörfer.de @127.0.0.1 2>/dev/null || echo "Local DNS not configured on this machine"
+    @echo "This machine's resolver (LAN: 192.168.178.94, Tailscale: macmini's tailscale address):"
+    @dig +short home.xn--wersdrfer-47a.de
     @echo ""
-    @echo "For full DNS testing on macmini, run:"
-    @echo "ssh homelab@macmini.fritz.box './site/bin/test-dns.sh'"
+    @echo "DNS on macmini is deployed by ops-control: cd ../ops-control && just test-dns macmini"
 
-# Check DNS server status on macmini
+# Show the state of Unbound, its blocklist timer and the dynamic DNS updater on macmini (read-only)
 dns-status:
-    ssh root@macmini.tailde2ec.ts.net "pihole status && echo '' && systemctl status unbound --no-pager | head -10" || echo "DNS services not installed or SSH not configured"
+    ssh root@macmini.tailde2ec.ts.net "systemctl is-active unbound unbound-blocklist.timer ddns-update.timer ddns-status-endpoint; systemctl status unbound --no-pager | head -5; jq .summary /var/lib/ddns/status.json"
 
-# Test split-DNS resolution
-dns-split-test:
-    @echo "Testing split-DNS configuration on macmini..."
-    ssh root@macmini.tailde2ec.ts.net "/home/homelab/site/bin/test-split-dns.sh" || echo "Test script not found. Deploy split-DNS first."
-
-# Test Traefik setup
+# Test the Traefik route for home.wersdörfer.de and show Traefik's state on macmini
 traefik-test:
     @echo "Testing Traefik configuration..."
     @echo ""
     @echo "1. Testing HTTP redirect:"
-    curl -I http://home.wersdörfer.de || echo "HTTP not accessible yet"
+    curl -sSI http://home.xn--wersdrfer-47a.de/
     @echo ""
-    @echo "2. Testing HTTPS:"
-    curl -I https://home.wersdörfer.de || echo "HTTPS not accessible yet"
+    @echo "2. Testing HTTPS (401 from a public address, 200 from LAN or Tailscale):"
+    curl -sSI https://home.xn--wersdrfer-47a.de/
     @echo ""
     @echo "3. Check Traefik status on macmini:"
-    ssh root@macmini.fritz.box "systemctl status traefik --no-pager | head -20" || echo "SSH not configured"
+    ssh root@macmini.tailde2ec.ts.net "systemctl status traefik --no-pager | head -20"
 
 # View Traefik logs
 traefik-logs:
-    ssh root@macmini.fritz.box "journalctl -u traefik -n 50 --no-pager"
+    ssh root@macmini.tailde2ec.ts.net "journalctl -u traefik -n 50 --no-pager"
+
+# View homelab application logs on macmini
+logs:
+    ssh root@macmini.tailde2ec.ts.net "journalctl -u homelab -n 100 --no-pager"

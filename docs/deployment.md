@@ -1,20 +1,25 @@
 # Deployment
 
-Homelab is deployed to macmini (`home.wersdörfer.de`) by
-[ops-control](https://github.com/ephes/ops-control) with the `homelab_deploy`
-role from [ops-library](https://github.com/ephes/ops-library). This repository
-holds only the application; it contains no playbooks, inventory or secrets.
+Homelab is deployed to macmini (`home.wersdörfer.de`) with pyinfra. The deploy
+code is the ops-deploy module `ops_deploy.services.homelab`
+([ops-deploy](https://github.com/ephes/ops-deploy) `src/ops_deploy/services/homelab/`,
+documented in its `docs/services/homelab.md`); ops-control registers it, holds
+the inventory and secrets and runs it with `just deploy-one homelab`. This
+repository holds only the application; it contains no deploy code, inventory or
+secrets.
 
 | What | Where |
 |------|-------|
-| Playbook | ops-control `playbooks/deploy-homelab.yml` |
-| Role | ops-library `roles/homelab_deploy` |
+| Deploy, backup, restore and removal code | ops-deploy `src/ops_deploy/services/homelab/` |
+| Host settings (`homelab_config()`) | ops-control `pyinfra_support/services.py` |
+| Commands and runbook | ops-control `docs/PYINFRA.md`, section `homelab` |
 | Django secret key | ops-control `secrets/prod/homelab.yml` (SOPS) |
 | Shared basic-auth credentials | ops-control `secrets/prod/traefik.yml` (SOPS) |
-| Backup, restore, removal | ops-control `playbooks/homelab/` |
 
 The legacy Ansible setup that used to live in `deploy/` (playbooks, an
-Ansible Vault `secrets.yml` and its password file) was removed. None of the
+Ansible Vault `secrets.yml` and its password file) was removed, and so was the
+later ops-control playbook with its ops-library role (pyinfra deploys homelab
+since 2026-10-21). None of the
 values that were in that vault are in use: production reads its Django secret
 key and the basic-auth password from ops-control, and the old Gandi token was
 retired. Never commit a vault password or any other secret here; `.gitignore`
@@ -31,23 +36,31 @@ just deploy    # cd ../ops-control && just deploy-one homelab
 just remove    # cd ../ops-control && just remove-one homelab
 ```
 
-Backups and restores also go through ops-control:
+To preview a deploy without changing the host, and for backups and restores,
+work in ops-control:
 
 ```bash
 cd ../ops-control
+just pyinfra-check homelab macmini   # read-only preview
 just backup homelab
 just restore homelab
 ```
+
+Away from the LAN, prefix the ops-control commands with
+`DEPLOY_USE_TAILSCALE=true` so they reach macmini over Tailscale.
 
 ## Components on macmini
 
 - **Application**: `/home/homelab/site`, `homelab.service`, gunicorn on
   `127.0.0.1:10010`, SQLite database, environment in `/home/homelab/site/.env`
-  (rendered by the role; see [configuration](configuration.md)).
-- **Traefik**: the shared reverse proxy, deployed by ops-control. The role
-  writes `/etc/traefik/dynamic/homelab.yml`.
+  (rendered by the deploy; see [configuration](configuration.md)).
+- **Traefik**: the shared reverse proxy, deployed by ops-control. The homelab
+  deploy writes `/etc/traefik/dynamic/homelab.yml`.
 - **DNS** (Unbound split DNS) and **dynamic DNS** (`ddns-update`, RFC 2136):
-  ops-control, `just deploy-one dns` and `playbooks/deploy-dns.yml`.
+  the ops-deploy module `ops_deploy.services.dns`, run from ops-control with
+  `just deploy-one dns` (see [split DNS history](split-dns-history.md) and
+  ops-control `docs/DNS_INFRASTRUCTURE.md`). `just dns-status` here shows the
+  state on macmini.
 
 ## Basic authentication
 

@@ -43,14 +43,7 @@ exclude_patterns = [
     "_build",
     "Thumbs.db",
     ".DS_Store",
-    "admin.md",
-    "ansible.md",
-    "api.md",
     "contributing.md",
-    "installation.md",
-    "models.md",
-    "settings.md",
-    "testing.md",
 ]
 
 # -- Options for HTML output -------------------------------------------------
@@ -81,6 +74,10 @@ myst_enable_extensions = [
     "tasklist",
     "attrs_inline",
 ]
+
+# Generate anchors for headings up to ### so links such as
+# ``admin.md#failed-login-limit`` resolve.
+myst_heading_anchors = 3
 
 # Intersphinx configuration
 intersphinx_mapping = {

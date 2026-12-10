@@ -122,10 +122,12 @@ After building, documentation is available at `docs/_build/html/index.html`
 
 ## Deployment
 
-The application is deployed to macmini (home.wersdoerfer.de) by
-[ops-control](https://github.com/ephes/ops-control) with the ops-library
-`homelab_deploy` role. Secrets live in ops-control (SOPS); this repository has
-no deployment configuration. See [docs/deployment.md](docs/deployment.md).
+The application is deployed to macmini (home.wersdörfer.de) with pyinfra:
+[ops-control](https://github.com/ephes/ops-control) runs the
+[ops-deploy](https://github.com/ephes/ops-deploy) module
+`ops_deploy.services.homelab` (`just deploy-one homelab`). Secrets live in
+ops-control (SOPS); this repository has no deployment configuration. See
+[docs/deployment.md](docs/deployment.md).
 
 To deploy:
 ```bash

@@ -45,8 +45,7 @@ homelab/
 ├── pyproject.toml           # Project dependencies
 ├── uv.lock                  # Locked dependencies
 ├── .env.example             # Environment template
-├── README.md                # Project documentation
-└── bootstrap.md             # Implementation plan
+└── README.md                # Project documentation
 
 ```
 
@@ -61,10 +60,13 @@ homelab/
 - **Single production environment** (no staging)
 - **Host**: macmini.fritz.box
 - **Domain**: home.wersdörfer.de
-- **Server**: Granian (ASGI/WSGI server)
+- **Server**: gunicorn (port 10010, systemd unit `homelab`)
 - **Static files**: Whitenoise
 - **Process management**: systemd
-- **Reverse proxy**: Existing system (likely Traefik)
+- **Reverse proxy**: Traefik (route `/etc/traefik/dynamic/homelab.yml`)
+- **Deploy code**: ops-deploy `src/ops_deploy/services/homelab/` (pyinfra), run
+  from ops-control with `just deploy-one homelab` (`just deploy` here); see
+  `docs/deployment.md`
 
 ### Development Tools
 - **uv** for Python package management
@@ -94,7 +96,7 @@ DJANGO_CACHE_LOCATION=/path/to/cache
 
 ## Justfile Commands
 
-The justfile should provide these commands:
+Main recipes (`just help` and `just --list` show all):
 
 - `just` - Show available commands
 - `just dev` - Start development server
@@ -103,8 +105,12 @@ The justfile should provide these commands:
 - `just manage [command]` - Run Django management commands
 - `just db-migrate` - Create and apply migrations
 - `just shell` - Django shell
-- `just deploy` - Deploy to production
-- `just backup` - Backup production database
+- `just docs-check` - Build the docs with `sphinx-build -W`
+- `just deploy` / `just remove` - Deploy or remove via ops-control
+- `just logs`, `just dns-status`, `just traefik-test` - Read-only checks on macmini
+
+Backups and restores run in ops-control (`just backup homelab`,
+`just restore homelab`).
 
 ## Development Workflow
 
@@ -135,7 +141,7 @@ The justfile should provide these commands:
 2. Use SQLite from the beginning (no PostgreSQL)
 3. Configure Whitenoise early for static files
 4. Set up justfile with essential commands
-5. Create deployment playbooks based on nyxmon's SQLite approach
+5. Keep deploy code out of this repository: it lives in ops-deploy and ops-control (pyinfra)
 6. Ensure proper file permissions for SQLite in production
 
 ## DNS and Service Configuration
@@ -145,7 +151,7 @@ The justfile should provide these commands:
 The homelab uses **wildcard DNS** for `*.home.wersdörfer.de`. Any subdomain automatically resolves to macmini without manual DNS configuration:
 
 - **LAN clients** (192.168.178.0/24): `*.home.wersdörfer.de` → `192.168.178.94`
-- **Tailscale clients** (100.64.0.0/10): `*.home.wersdörfer.de` → `100.119.21.93`
+- **Tailscale clients** (100.64.0.0/10): `*.home.wersdörfer.de` → macmini's Tailscale address (`tailscale ip -4`, currently `100.93.155.101`)
 
 Traefik handles routing to the correct service based on the hostname.
 
@@ -166,7 +172,8 @@ edit. Historical migration ordering may differ from the current seed list; see
 
 ### Infrastructure Details
 
-- **macmini server**: 192.168.178.94 (LAN) / 100.119.21.93 (Tailscale)
+- **macmini server**: 192.168.178.94 (LAN) / `tailscale ip -4` (Tailscale, currently 100.93.155.101)
 - **DNS Stack**: Unbound-only on port 53 (split-horizon views)
 - **Domain encoding**: `wersdörfer.de` → `xn--wersdrfer-47a.de` (IDN/Punycode)
-- **Full DNS docs**: See `ops-control/docs/DNS_INFRASTRUCTURE.md`
+- **DNS deploy**: ops-deploy `ops_deploy.services.dns`, `just deploy-one dns` in ops-control
+- **Full DNS docs**: See `ops-control/docs/DNS_INFRASTRUCTURE.md`; history in `docs/split-dns-history.md`

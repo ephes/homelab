@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Bring the documentation and recipes up to the pyinfra deployment. README,
+  `docs/deployment.md` and `docs/traefik-auth.md` name the ops-deploy modules
+  `ops_deploy.services.homelab` and `ops_deploy.services.dns` (run from
+  ops-control with `just deploy-one homelab` and `just deploy-one dns`) instead
+  of the deleted Ansible playbooks and ops-library roles. The three
+  overlapping split-DNS pages are merged into one historical page,
+  `docs/split-dns-history.md`. The stale `api.md` and `models.md` are removed;
+  the maintained installation, admin, settings and testing pages are now part
+  of the Sphinx build, so their cross-links resolve.
+
+- Recipes: `dns-split-test` is removed (its host script never existed on
+  macmini). `dns-status` no longer calls the retired Pi-hole and shows Unbound,
+  its blocklist timer, the DDNS updater and its last summary. `dns-test` and
+  `traefik-test` query the punycode name, which `dig` and curl need. Traefik
+  recipes reach macmini over Tailscale like the others. New: `just logs`
+  (homelab journal on macmini) and `just docs-check` (`sphinx-build -W`).
+
 - Add a filter field above the dashboard tiles. It narrows the tiles by
   service name and description; `/` focuses it, `Esc` clears it, and a
   "No services match" note is announced when nothing matches. Without

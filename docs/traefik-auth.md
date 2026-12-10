@@ -1,8 +1,9 @@
 # Traefik Basic Authentication
 
 Traefik and its configuration for homelab are managed by ops-control (see
-[deployment](deployment.md)). The ops-library `homelab_deploy` role renders
-`/etc/traefik/dynamic/homelab.yml` on macmini.
+[deployment](deployment.md)). The pyinfra deploy (ops-deploy
+`ops_deploy.services.homelab`) renders `/etc/traefik/dynamic/homelab.yml` on
+macmini.
 
 ## How it works
 

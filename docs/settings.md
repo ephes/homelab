@@ -477,7 +477,7 @@ HOMELAB_FEATURE_X = env.bool("HOMELAB_FEATURE_X", default=False)
 ### Deployment
 
 1. **Validate settings** - Run `check --deploy`
-2. **Test configuration** - Deploy to staging first
+2. **Test configuration** - There is no staging; preview with ops-control `just pyinfra-check homelab macmini`
 3. **Monitor errors** - Configure error reporting
 4. **Document changes** - Update when adding settings
 

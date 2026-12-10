@@ -86,7 +86,7 @@ just collectstatic
 | Import errors | `export PYTHONPATH=$PYTHONPATH:$(pwd)/src` |
 | CSRF token missing | Add `{% csrf_token %}` to forms |
 | Permission denied | `sudo chown -R homelab:homelab /home/homelab/site` |
-| High memory | Reduce Granian workers in systemd |
+| High memory | Lower the gunicorn `workers` setting in the ops-control homelab deploy (default 4) |
 
 ## DNS Issues
 

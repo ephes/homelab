@@ -41,4 +41,4 @@ just deploy     # Deploy to production
 
 ## Production Deployment
 
-See [deployment guide](deployment.md) for Ansible-based deployment to your server.
+See the [deployment guide](deployment.md): ops-control deploys homelab to macmini with pyinfra.

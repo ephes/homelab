@@ -8,6 +8,7 @@ Homelab Documentation
    :caption: Essentials
 
    quickstart
+   installation
    configuration
    deployment
 
@@ -17,7 +18,10 @@ Homelab Documentation
 
    usage
    services
+   admin
+   settings
    development
+   testing
    troubleshooting
    traefik-auth
 
@@ -25,6 +29,4 @@ Homelab Documentation
    :maxdepth: 2
    :caption: Infrastructure
 
-   split-dns-final-implementation
-   split-dns-implementation
-   split-dns-setup-complete
+   split-dns-history
