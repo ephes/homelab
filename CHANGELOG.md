@@ -3,7 +3,9 @@
 ## Unreleased
 
 - granian 2.8.10 and watchfiles 1.3.0, which ship CPython 3.15 wheels:
-  production runs Python 3.15.3.
+  production runs Python 3.15.3. Django 5.2.20 stays: it does not list Python 3.15 (Django 6.1.3 is the
+  first that does); the suite passes on 3.15.3, and Django sites on 5.2 and 6.0
+  run on 3.15.2 since November.
 
 - The Minecraft tile now shows a service failure and offers a manual start. A normal stop still shows **Aus**.
 
