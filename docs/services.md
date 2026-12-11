@@ -373,7 +373,9 @@ Status 0 means every referenced logo was found, even if orphan files exist.
 Status 3 means at least one referenced logo is missing. Both statuses leave
 the full report on stdout. An incomplete scan exits with status 1 and writes
 its diagnostic to stderr with no report on stdout. With `--include-missing`
-alone, a completed scan continues to exit with status 0.
+alone, a completed scan continues to exit with status 0. Omit Django’s
+`--traceback` flag in jobs that use these statuses. It re-raises command errors,
+so a missing-logo finding also exits with status 1.
 
 To filter existing files or select JSON output:
 
