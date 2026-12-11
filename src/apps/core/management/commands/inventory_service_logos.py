@@ -71,6 +71,11 @@ class Command(BaseCommand):
             help="Also list referenced storage keys without a regular file under the logo prefix.",
         )
         parser.add_argument(
+            "--fail-on-missing",
+            action="store_true",
+            help="Include missing referenced keys and exit with status 3 after reporting any.",
+        )
+        parser.add_argument(
             "--min-age",
             type=int,
             metavar="SECONDS",
@@ -105,7 +110,7 @@ class Command(BaseCommand):
             unreferenced = set(files)
             checked = [using]
             missing = set()
-            include_missing = options["include_missing"]
+            include_missing = options["include_missing"] or options["fail_on_missing"]
             if files or include_missing:
                 # Admin cleanup keeps a file while any alias that can host
                 # Service rows references it, so the report checks the same set.
@@ -148,16 +153,18 @@ class Command(BaseCommand):
             if include_missing:
                 payload.update(missing=len(missing), missing_files=sorted(missing))
             self.stdout.write(json.dumps(payload, indent=2))
-            return
+        else:
+            for name, age in reported.items():
+                self.stdout.write(f"{json.dumps(name)} age_seconds={age}")
+            if include_missing:
+                for name in sorted(missing):
+                    self.stdout.write(f"missing {json.dumps(name)}")
+            summary = f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {', '.join(checked)}"
+            if min_age is not None:
+                summary += f"; {len(reported)} at least {min_age} seconds old"
+            self.stdout.write(f"{summary}.")
+            if include_missing:
+                self.stdout.write(f"Missing referenced service logo keys: {len(missing)}.")
 
-        for name, age in reported.items():
-            self.stdout.write(f"{json.dumps(name)} age_seconds={age}")
-        if include_missing:
-            for name in sorted(missing):
-                self.stdout.write(f"missing {json.dumps(name)}")
-        summary = f"{len(unreferenced)} of {len(files)} service logo files unreferenced on {', '.join(checked)}"
-        if min_age is not None:
-            summary += f"; {len(reported)} at least {min_age} seconds old"
-        self.stdout.write(f"{summary}.")
-        if include_missing:
-            self.stdout.write(f"Missing referenced service logo keys: {len(missing)}.")
+        if options["fail_on_missing"] and missing:
+            raise CommandError(f"Missing referenced service logo keys: {len(missing)}.", returncode=3)

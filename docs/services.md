@@ -362,6 +362,19 @@ The text report labels and counts missing keys separately. JSON adds `missing`
 to existing files. Pause uploads for a stable comparison, since a concurrent
 upload can briefly appear missing. The command only reports what it finds.
 
+A scheduled check can use the process exit status and save the complete report:
+
+```bash
+uv run python manage.py inventory_service_logos --fail-on-missing --format json > logos.json
+```
+
+`--fail-on-missing` enables the same reference check as `--include-missing`.
+Status 0 means every referenced logo was found, even if orphan files exist.
+Status 3 means at least one referenced logo is missing. Both statuses leave
+the full report on stdout. An incomplete scan exits with status 1 and writes
+its diagnostic to stderr with no report on stdout. With `--include-missing`
+alone, a completed scan continues to exit with status 0.
+
 To filter existing files or select JSON output:
 
 ```bash
@@ -375,7 +388,7 @@ then adds how many files passed the filter. Without the option every
 unreferenced file is listed and the text output is unchanged.
 
 `--format json` prints one JSON object instead of text: `databases` (the
-aliases whose references were queried; empty when no file was scanned and `--include-missing` was omitted),
+aliases whose references were queried; empty when no file was scanned and neither missing-reference option was used),
 `min_age_seconds` (`null` without a filter), `total` (scanned
 files), `unreferenced`, `reported` (unreferenced files that passed the filter)
 and `files`, a list of `{"name", "age_seconds"}` objects sorted by storage key.

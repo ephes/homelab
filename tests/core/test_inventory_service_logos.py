@@ -59,7 +59,14 @@ def test_inventory_reports_scan_error_before_close_error(logo_directory, monkeyp
 
 
 @pytest.mark.parametrize(
-    "options", [{}, {"format": "json"}, {"format": "json", "min_age": 0}, {"include_missing": True, "format": "json"}]
+    "options",
+    [
+        {},
+        {"format": "json"},
+        {"format": "json", "min_age": 0},
+        {"include_missing": True, "format": "json"},
+        {"fail_on_missing": True, "format": "json"},
+    ],
 )
 def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory, options):
     # A non-directory at the configured storage prefix causes a real scan error.
@@ -68,9 +75,10 @@ def test_inventory_refuses_to_report_when_storage_is_unreadable(logo_directory, 
     logo_directory.touch()
     output = StringIO()
 
-    with pytest.raises(CommandError, match="inventory incomplete"):
+    with pytest.raises(CommandError, match="inventory incomplete") as error:
         call_command("inventory_service_logos", stdout=output, **options)
 
+    assert error.value.returncode == 1
     assert output.getvalue() == ""
 
 
@@ -416,3 +424,44 @@ def test_inventory_after_restore_reads_references_even_with_empty_storage(db, lo
         "missing": 1,
         "missing_files": [key],
     }
+
+
+def test_fail_on_missing_accepts_intact_and_orphan_only_files(db, logo_directory):
+    key = "services/logos/partial.svg"
+    Service.objects.create(name="Intact", logo_file=key)
+    for expected_orphans in ([], ["services/logos/orphan.svg"]):
+        if expected_orphans:
+            (logo_directory / "orphan.svg").touch()
+        output = StringIO()
+        call_command("inventory_service_logos", "--fail-on-missing", "--format", "json", stdout=output)
+        report = json.loads(output.getvalue())
+        assert report["missing"] == 0
+        assert [item["name"] for item in report["files"]] == expected_orphans
+
+
+@pytest.mark.parametrize("output_format", ["text", "json"])
+def test_fail_on_missing_reports_before_signalling(db, logo_directory, output_format):
+    (logo_directory / "partial.svg").unlink()
+    key = "services/logos/lost.svg"
+    Service.objects.create(name="Lost", logo_file=key)
+    output = StringIO()
+    with pytest.raises(CommandError) as error:
+        call_command("inventory_service_logos", "--fail-on-missing", "--format", output_format, stdout=output)
+    assert error.value.returncode == 3
+    if output_format == "json":
+        assert json.loads(output.getvalue()) == {
+            "databases": ["default"],
+            "min_age_seconds": None,
+            "total": 0,
+            "unreferenced": 0,
+            "reported": 0,
+            "files": [],
+            "missing": 1,
+            "missing_files": [key],
+        }
+    else:
+        assert output.getvalue().splitlines() == [
+            f'missing "{key}"',
+            "0 of 0 service logo files unreferenced on default.",
+            "Missing referenced service logo keys: 1.",
+        ]

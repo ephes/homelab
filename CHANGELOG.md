@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `inventory_service_logos --fail-on-missing` for scheduled checks. It
+  writes the full inventory and exits with status 3 when referenced logos are missing.
+
 - After a restore, run `inventory_service_logos --include-missing` to list and
   count missing referenced logo keys in text or JSON, even with empty storage.
 
