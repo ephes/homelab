@@ -431,7 +431,12 @@ def test_changed_packaged_logo_rolls_back_seed(logo_dir, tmp_path, monkeypatch, 
     with pytest.raises(OSError, match="Packaged logo changed"):
         call_command("add_default_services", stdout=StringIO(), stderr=StringIO())
 
-    assert sum(written) == (File.DEFAULT_CHUNK_SIZE if change == "truncate" else len(content))
+    if change == "truncate":
+        # The first read may already have buffered the 16-byte tail (CPython
+        # 3.14+ read ahead 128 KiB); either way the change is caught and rolled back.
+        assert sum(written) in {File.DEFAULT_CHUNK_SIZE, len(content)}
+    else:
+        assert sum(written) == len(content)
     assert list(Service.objects.values()) == [before]
     assert stored_logos(logo_dir) == [source.name]
     assert (logo_dir / source.name).read_bytes() == b"owner logo"
