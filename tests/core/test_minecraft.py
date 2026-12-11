@@ -35,7 +35,8 @@ def connect():
     ("stdout", "returncode", "expected"),
     [
         ("inactive", 3, "off"),
-        ("failed", 3, "off"),
+        ("failed", 3, "failed"),
+        ("failed", 1, "unknown"),
         ("activating", 3, "starting"),
         ("deactivating", 3, "stopping"),
         ("inactive", 4, "unknown"),
@@ -98,6 +99,26 @@ def test_power_action(client, power_url, systemctl, action, state):
     assert systemctl.call_args.args == (["/usr/bin/systemctl", "--no-block", action, UNIT],)
     assert not systemctl.call_args.kwargs.get("shell", False)
     assert 0 < systemctl.call_args.kwargs["timeout"] <= 5
+
+
+def test_failed_start_manual_retry_and_stop(client, power_url, systemctl, connect):
+    accepted = subprocess.CompletedProcess([], 0)
+    systemctl.side_effect = [
+        accepted,
+        subprocess.CompletedProcess([], 3, "failed\n", stderr="private diagnostic"),
+        accepted,
+        subprocess.CompletedProcess([], 0, "active\n"),
+        accepted,
+        subprocess.CompletedProcess([], 3, "inactive\n"),
+    ]
+
+    assert client.post(power_url, {"action": "start"}).status_code == 202
+    assert client.get(power_url).json() == {"state": "failed", "active": False}
+    connect.assert_not_called()
+    assert client.post(power_url, {"action": "start"}).status_code == 202
+    assert client.get(power_url).json() == {"state": "running", "active": True}
+    assert client.post(power_url, {"action": "stop"}).status_code == 202
+    assert client.get(power_url).json() == {"state": "off", "active": False}
 
 
 def test_failed_power_action_hides_stderr(client, power_url, systemctl):

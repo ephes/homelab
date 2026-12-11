@@ -269,3 +269,38 @@ test("an active server with a TCP probe timeout is rechecked at startup cadence"
     assert.equal(tile.button.disabled, false);
     assert.deepEqual(tile.delays(), [30000]);
 });
+
+test("a failed start can be retried manually and then stopped normally", async () => {
+    const states = ["off", "failed", "failed", "running", "off"];
+    const actions = [];
+    const tile = loadTile(async ({ method, body }) => {
+        if (method === "POST") {
+            const action = body.get("action");
+            actions.push(action);
+            return { ok: true, json: async () => ({ state: action === "start" ? "starting" : "stopping" }) };
+        }
+        const state = states.shift();
+        return { ok: true, json: async () => ({ state, active: state === "running" }) };
+    });
+    await new Promise(setImmediate);
+
+    await tile.submit();
+    await tile.runTimer(2500);
+    assert.equal(tile.status.textContent, "Minecraft-Dienst fehlgeschlagen");
+    assert.equal(tile.button.textContent, "Starten");
+    assert.equal(tile.button.disabled, false);
+    await tile.runTimer(30000);
+    assert.deepEqual(actions, ["start"]);
+
+    const retry = tile.submit();
+    assert.equal(tile.button.disabled, true);
+    await tile.submit();
+    await retry;
+    await tile.runTimer(2500);
+    assert.equal(tile.status.textContent, "Läuft");
+    tile.allowStop();
+    await tile.submit();
+    await tile.runTimer(2500);
+    assert.equal(tile.status.textContent, "Aus");
+    assert.deepEqual(actions, ["start", "start", "stop"]);
+});

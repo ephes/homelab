@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Minecraft tile now shows a service failure and offers a manual start. A normal stop still shows **Aus**.
+
 - Add `inventory_service_logos --fail-on-missing` for scheduled checks. It
   writes the full inventory and exits with status 3 when referenced logos are missing.
 

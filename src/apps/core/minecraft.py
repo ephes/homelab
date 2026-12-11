@@ -7,7 +7,7 @@ from django.conf import settings
 
 SYSTEMD_STATES = {
     (3, "inactive"): "off",
-    (3, "failed"): "off",
+    (3, "failed"): "failed",
     (3, "activating"): "starting",
     (3, "deactivating"): "stopping",
 }
