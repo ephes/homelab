@@ -29,6 +29,10 @@ than a refused connection, such as a timeout), the tile shows **Unbekannt**,
 keeps **Stoppen** available and retries after 2.5 seconds. **Stoppen** asks for
 confirmation because stopping the server disconnects all players.
 
+If systemd reports a failed unit, the tile shows **Minecraft-Dienst fehlgeschlagen**.
+Select **Starten** to try again. Polling only checks the status. After a normal
+stop the tile shows **Aus**.
+
 A failed status request, a response that takes more than 10 seconds, or a
 response without a recognized state and a boolean `active` flag shows
 **Unbekannt**, disables the power button and retries after 30 seconds.

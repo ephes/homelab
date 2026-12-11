@@ -5,6 +5,7 @@
     const error = form.querySelector('[role="alert"]');
     const labels = {
         off: "Aus",
+        failed: "Minecraft-Dienst fehlgeschlagen",
         starting: "Startet…",
         running: "Läuft",
         stopping: "Stoppt…",
@@ -19,7 +20,7 @@
         status.textContent = labels[state] ?? labels.unknown;
         button.value = canStop || state === "stopping" ? "stop" : "start";
         button.textContent = button.value === "stop" ? "Stoppen" : "Starten";
-        button.disabled = state !== "off" && !canStop;
+        button.disabled = state !== "off" && state !== "failed" && !canStop;
     }
 
     async function refresh() {
