@@ -588,3 +588,23 @@ def test_code_without_the_category_field_can_still_create_services(before_catego
     old_model.objects.using("secondary").create(name="Rollback worker", url="https://media.home.xn--wersdrfer-47a.de/")
 
     assert model.objects.using("secondary").get(name="Rollback worker").category == ""
+
+
+def test_gesundheit_seed_is_local_and_preserves_owner_edits(at_initial):
+    target = ("core", "0027_add_gesundheit_service")
+    for alias in ("default", "secondary"):
+        model = migrate(alias, [CATEGORY_ASSIGNMENT])
+    services = model.objects.using("secondary")
+    before = rows(model, "default")
+    migrate("secondary", [target])
+    tile = services.get(name="Gesundheit")
+    assert tile.category == "Home & Documents" and tile.is_active
+    assert tile.url == "https://gesundheit.home.xn--wersdrfer-47a.de/"
+
+    migrate("secondary", [CATEGORY_ASSIGNMENT])
+    assert services.get(pk=tile.pk).name == "Gesundheit"
+    customize(model, "secondary", "Gesundheit")
+    edited = rows(model, "secondary")
+    migrate("secondary", [target])
+    assert rows(model, "secondary") == edited
+    assert rows(model, "default") == before

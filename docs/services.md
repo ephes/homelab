@@ -293,6 +293,12 @@ reversing `0025` drops the column. New
 installations get the categories from `add_default_services`, which, as for every
 other field, does not change the category of an existing tile.
 
+Migration `0027_add_gesundheit_service` and `add_default_services` add
+**Gesundheit** to **Home & Documents** at order 46. The heart icon and link
+to `https://gesundheit.home.xn--wersdrfer-47a.de/` are static. Only the
+separate site handles sign-in and displays health data. Existing entries
+named Gesundheit keep their settings, and reversing the migration retains the tile.
+
 After copying a missing logo, the command reloads the service under a database
 lock and saves only the logo and revision. Owner edits made during copying are
 preserved. If another writer has supplied a logo, that logo wins and the command

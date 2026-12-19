@@ -9,7 +9,7 @@ A Django application for managing home infrastructure and services.
 - SQLite database for simplicity
 - Responsive design
 - Admin interface for easy management
-- Default services with pre-configured logos/icons, including Graphyard and Grafana
+- Default services with pre-configured logos/icons, including Graphyard, Grafana and Gesundheit
 
 ## Quick Start
 

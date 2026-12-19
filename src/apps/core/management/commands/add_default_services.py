@@ -436,6 +436,14 @@ class Command(BaseCommand):
                 "order": 45,
                 "category": "Client Projects",
             },
+            {
+                "name": "Gesundheit",
+                "description": "Personal health dashboard (sign-in required)",
+                "url": "https://gesundheit.home.xn--wersdrfer-47a.de/",
+                "icon": "fas fa-heart-pulse",
+                "order": 46,
+                "category": "Home & Documents",
+            },
         ]
 
     def add_arguments(self, parser):

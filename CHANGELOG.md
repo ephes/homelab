@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a Gesundheit link under Home & Documents. The start page shows no health data.
+
 - granian 2.8.10, watchfiles 1.3.0, MarkupSafe 3.0.4 and PyYAML 6.0.4, which
   ship CPython 3.15 wheels (the deploy's frozen sync installs the dev group too,
   so the locked 3.0.3 and 6.0.3 would have needed source builds on the host):

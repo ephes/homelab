@@ -868,14 +868,18 @@ def test_zellij_seed_url_matches_the_removal_migration():
     assert migration.ZELLIJ_URL == "https://zellij.home.xn--wersdrfer-47a.de/"
 
 
-def test_every_seed_has_the_category_that_migration_0026_assigns():
+def test_every_seed_matches_its_category_migration():
     from importlib import import_module
 
     migration = import_module("apps.core.migrations.0026_assign_seed_service_categories")
     seeds = add_default_services.Command()._default_services()
 
+    health = import_module("apps.core.migrations.0027_add_gesundheit_service").GESUNDHEIT
+    assert health in seeds
     for seed in seeds:
         assert seed["category"], seed["name"]
+        if seed == health:
+            continue  # Seeded with its category after 0026.
         if seed["url"]:
             assert migration.SEED_URL_CATEGORIES[seed["url"]] == seed["category"], seed["name"]
         else:
@@ -895,6 +899,19 @@ def test_migration_0026_matches_seed_urls_and_names_exactly():
     assert seed_category("https://media.home.xn--wersdrfer-47a.de", "Jellyfin") is None
     assert seed_category("", "minecraft") is None
     assert seed_category("", "Jellyfin") is None
+
+
+def test_gesundheit_is_a_link_only_in_home_and_documents(client):
+    call_command("add_default_services", stdout=StringIO())
+    tile = Service.objects.get(name="Gesundheit")
+    assert tile.category == "Home & Documents"
+    assert tile.url == "https://gesundheit.home.xn--wersdrfer-47a.de/"
+    assert tile.icon == "fas fa-heart-pulse" and not tile.logo_file
+    assert tile.is_active and tile.order == 46
+    page = client.get("/").content.decode()
+    assert page.count(tile.url) == 1
+    assert f'href="{tile.url}"' in page
+    assert 'class="fas fa-heart-pulse"' in page
 
 
 def test_seeded_services_get_their_category(logo_dir):
