@@ -49,6 +49,22 @@ just restore homelab
 Away from the LAN, prefix the ops-control commands with
 `DEPLOY_USE_TAILSCALE=true` so they reach macmini over Tailscale.
 
+## Rolling out the Gesundheit tile
+
+Use the reviewed Homelab main checkout next to ops-control. Check
+`just pyinfra-check homelab macmini` in ops-control before running
+`just deploy-one homelab macmini`. Expect a source sync, migrations,
+default services and a service restart. Stop for unexpected changes to
+the environment, unit or Traefik route. There is no DNS or proxy change.
+
+Migration 0027 adds one missing service by name. The two-database seed test
+checks that the reverse keeps the row and a second application preserves edits.
+Check the start page from the LAN for a single Gesundheit link under
+**Home & Documents** without following it. If an existing tile differs, check
+its settings in the admin. To withdraw a newly added tile, deactivate it in
+the admin. Redeploying the previous application alone leaves the row visible.
+Keep the row so the next seed retains the inactive setting.
+
 ## Components on macmini
 
 - **Application**: `/home/homelab/site`, `homelab.service`, gunicorn on
