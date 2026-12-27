@@ -299,6 +299,9 @@ to `https://gesundheit.home.xn--wersdrfer-47a.de/` are static. Only the
 separate site handles sign-in and displays health data. Existing entries
 named Gesundheit keep their settings, and reversing the migration retains the tile.
 
+Migration `0028_add_bewerbungen_service` does the same for **Bewerbungen** at order 47, a
+link to `https://bewerbung.home.xn--wersdrfer-47a.de/` with a briefcase icon.
+
 After copying a missing logo, the command reloads the service under a database
 lock and saves only the logo and revision. Owner edits made during copying are
 preserved. If another writer has supplied a logo, that logo wins and the command

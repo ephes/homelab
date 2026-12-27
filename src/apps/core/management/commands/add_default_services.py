@@ -444,6 +444,14 @@ class Command(BaseCommand):
                 "order": 46,
                 "category": "Home & Documents",
             },
+            {
+                "name": "Bewerbungen",
+                "description": "Applications for freelance projects (sign-in required)",
+                "url": "https://bewerbung.home.xn--wersdrfer-47a.de/",
+                "icon": "fas fa-briefcase",
+                "order": 47,
+                "category": "Home & Documents",
+            },
         ]
 
     def add_arguments(self, parser):

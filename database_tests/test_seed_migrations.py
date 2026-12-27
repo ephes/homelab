@@ -608,3 +608,20 @@ def test_gesundheit_seed_is_local_and_preserves_owner_edits(at_initial):
     migrate("secondary", [target])
     assert rows(model, "secondary") == edited
     assert rows(model, "default") == before
+
+
+def test_bewerbungen_seed_is_local_and_preserves_owner_edits(at_initial):
+    before_target, target = ("core", "0027_add_gesundheit_service"), ("core", "0028_add_bewerbungen_service")
+    for alias in ("default", "secondary"):
+        model = migrate(alias, [before_target])
+    before = rows(model, "default")
+    migrate("secondary", [target])
+    tile = model.objects.using("secondary").get(name="Bewerbungen")
+    assert tile.category == "Home & Documents" and tile.is_active
+
+    migrate("secondary", [before_target])
+    customize(model, "secondary", "Bewerbungen")
+    edited = rows(model, "secondary")
+    migrate("secondary", [target])
+    assert rows(model, "secondary") == edited
+    assert rows(model, "default") == before

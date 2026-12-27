@@ -875,10 +875,11 @@ def test_every_seed_matches_its_category_migration():
     seeds = add_default_services.Command()._default_services()
 
     health = import_module("apps.core.migrations.0027_add_gesundheit_service").GESUNDHEIT
-    assert health in seeds
+    applications = import_module("apps.core.migrations.0028_add_bewerbungen_service").BEWERBUNGEN
+    assert health in seeds and applications in seeds
     for seed in seeds:
         assert seed["category"], seed["name"]
-        if seed == health:
+        if seed in (health, applications):
             continue  # Seeded with its category after 0026.
         if seed["url"]:
             assert migration.SEED_URL_CATEGORIES[seed["url"]] == seed["category"], seed["name"]
@@ -912,6 +913,15 @@ def test_gesundheit_is_a_link_only_in_home_and_documents(client):
     assert page.count(tile.url) == 1
     assert f'href="{tile.url}"' in page
     assert 'class="fas fa-heart-pulse"' in page
+
+
+def test_bewerbungen_is_a_link_in_home_and_documents(client):
+    call_command("add_default_services", stdout=StringIO())
+    tile = Service.objects.get(name="Bewerbungen")
+    assert tile.category == "Home & Documents" and tile.is_active and tile.order == 47
+    page = client.get("/").content.decode()
+    assert page.count(f'href="{tile.url}"') == 1
+    assert 'class="fas fa-briefcase"' in page
 
 
 def test_seeded_services_get_their_category(logo_dir):

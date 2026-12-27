@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a Bewerbungen link under Home & Documents. The start page shows no data from it.
 - Add a Gesundheit link under Home & Documents. The start page shows no health data.
 
 - granian 2.8.10, watchfiles 1.3.0, MarkupSafe 3.0.4 and PyYAML 6.0.4, which
