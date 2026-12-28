@@ -21,7 +21,7 @@ class ServiceLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "a" and "service-link" in (attrs.get("class") or "").split():
+        if tag == "a" and "tile-link" in (attrs.get("class") or "").split():
             self.links.append({"attrs": attrs, "name": ""})
             self._stack = [("a", False)]
         elif self._stack:
@@ -50,9 +50,9 @@ def test_filter_is_rendered_hidden_until_the_script_reveals_it(client):
 
     content = home(client)
 
-    assert '<div class="service-filter" hidden>' in content
+    assert '<div class="service-filter" lang="de" hidden>' in content
     assert 'aria-controls="services-grid"' in content
-    assert '<div class="service-groups" id="services-grid">' in content
+    assert '<div class="service-groups" id="services-grid" lang="de">' in content
     assert 'role="status"' in content
     assert "core/js/service-filter.js" in content
 
@@ -62,7 +62,7 @@ def test_filter_is_left_out_without_services(client):
     content = home(client)
 
     assert "service-filter" not in content
-    assert "No services configured yet" in content
+    assert "Noch keine Dienste eingetragen" in content
 
 
 @pytest.mark.django_db
@@ -71,16 +71,19 @@ def test_each_service_link_has_a_unique_accessible_name_and_no_opener(client):
     Service.objects.create(name="Paperless", url="https://paperless.example.test/", order=2)
     Service.objects.create(name="No Link", order=3)
 
+    content = home(client)
     parser = ServiceLinks()
-    parser.feed(home(client))
+    parser.feed(content)
 
     assert parser.names() == [
-        "Open Service Grafana (opens in a new tab)",
-        "Open Service Paperless (opens in a new tab)",
+        "Grafana",
+        "Paperless",
     ]
     for link in parser.links:
         assert link["attrs"]["target"] == "_blank"
         assert link["attrs"]["rel"] == "noopener noreferrer"
+        assert link["attrs"]["aria-describedby"] == "new-tab-note"
+    assert '<p id="new-tab-note" hidden>Öffnet in einem neuen Tab.</p>' in content
 
 
 def test_filter_script_behaviour():

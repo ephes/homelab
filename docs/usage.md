@@ -14,7 +14,7 @@ several words it shows only tiles that contain all of them.
 - `/` focuses the filter from anywhere on the page, except while typing in
   another field.
 - `Esc` clears the filter; a second `Esc` leaves the field.
-- When nothing matches, a "No services match" note appears and is announced
+- When nothing matches, a "Keine Kachel passt" note appears and is announced
   to screen readers.
 
 The filter needs JavaScript and stays hidden without it; all tiles are then
@@ -23,14 +23,13 @@ polling its status while its tile is not visible.
 
 ### Accessibility
 
-Each "Open Service" link names its service for screen readers (for example
-"Open Service Grafana (opens in a new tab)"), opens in a new tab with
-`rel="noopener noreferrer"`, and links, buttons and the filter field show a
+The whole tile is one link, named after its service. It opens in a new tab with
+`rel="noopener noreferrer"`, and screen readers announce the new tab as the link's
+description. Links, buttons and the filter field show a
 visible outline when focused by keyboard. A "Skip to main content" link
 appears as the first keyboard stop, the navigation marks the current page with
 `aria-current="page"`, and decorative icons and service logos (shown next to
-the service name) are hidden from screen readers. With "reduce motion" set in
-the operating system, tiles no longer lift on hover.
+the service name) are hidden from screen readers.
 
 ## Connection diagnostics
 

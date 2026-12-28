@@ -188,7 +188,7 @@ test("a filter without matches says so and clearing restores every tile", () => 
 
     page.type(" nothing here ");
     assert.deepEqual(page.visible(), []);
-    assert.equal(page.status.textContent, "No services match “nothing here”.");
+    assert.equal(page.status.textContent, "Keine Kachel passt zu „nothing here“.");
 
     const escape = page.input.dispatch("keydown", { key: "Escape" });
     assert.equal(escape.defaultPrevented, true);

@@ -47,7 +47,7 @@ class TestHomeView:
         """Test that home view shows message when no services exist."""
         url = reverse("core:home")
         response = client.get(url)
-        assert "No services configured yet" in response.content.decode()
+        assert "Noch keine Dienste eingetragen" in response.content.decode()
 
     def test_home_view_displays_service_with_logo(self, client):
         """Test that home view displays service with custom logo."""

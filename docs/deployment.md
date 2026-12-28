@@ -60,7 +60,7 @@ the environment, unit or Traefik route. There is no DNS or proxy change.
 Migration 0027 adds one missing service by name. The two-database seed test
 checks that the reverse keeps the row and a second application preserves edits.
 Check the start page from the LAN for a single Gesundheit link under
-**Home & Documents** without following it. If an existing tile differs, check
+**Alltag** without following it. If an existing tile differs, check
 its settings in the admin. To withdraw a newly added tile, deactivate it in
 the admin. Redeploying the previous application alone leaves the row visible.
 Keep the row so the next seed retains the inactive setting.

@@ -50,7 +50,7 @@
         }
         // A group heading without a matching tile is hidden with its section.
         for (const group of groups) group.hidden = !shownGroups.has(group);
-        status.textContent = shown === 0 ? `No services match “${input.value.trim()}”.` : "";
+        status.textContent = shown === 0 ? `Keine Kachel passt zu „${input.value.trim()}“.` : "";
     }
 
     function clear() {

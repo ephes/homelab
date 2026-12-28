@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Show the start page as compact tiles that are links as a whole, two beside each other on a phone and
+  five on a wide screen, instead of large cards with an "Open Service" button. The page is in German now.
+- Group the built-in tiles by use: Alltag, Arbeit, Veröffentlichen, Medien & Spiele and Technik, with short
+  descriptions (migration 0029). Tiles the owner regrouped or described keep that.
 - Add a Bewerbungen link under Home & Documents. The start page shows no data from it.
 - Add a Gesundheit link under Home & Documents. The start page shows no health data.
 

@@ -625,3 +625,44 @@ def test_bewerbungen_seed_is_local_and_preserves_owner_edits(at_initial):
     migrate("secondary", [target])
     assert rows(model, "secondary") == edited
     assert rows(model, "default") == before
+
+
+def test_regrouping_moves_seeded_tiles_and_preserves_owner_edits(at_initial):
+    before_target, target = ("core", "0028_add_bewerbungen_service"), ("core", "0029_regroup_dashboard_tiles")
+    for alias in ("default", "secondary"):
+        model = migrate(alias, [before_target])
+    services = model.objects.using("secondary")
+    grafana_url = "https://grafana.home.xn--wersdrfer-47a.de/"
+    services.filter(name="Grafana").update(name="Diagramme", description="Owner text")
+    services.filter(name="Archive").update(category="Owner group", order=3)
+    services.filter(name="Nyxmon").update(url="https://nyxmon.example/")
+    services.create(name="Minecraft", category="Media & Games", order=12, description="Owner server")
+    services.create(name="RustFS", url="https://rustfs.example/", category="Operations")
+    kept = ("Archive", "Nyxmon", "RustFS")
+    untouched = list(services.filter(name__in=kept).order_by("pk").values())
+    default_before = rows(model, "default")
+
+    model = migrate("secondary", [target])
+    services = model.objects.using("secondary")
+
+    assert rows(model, "default") == default_before
+    assert list(services.filter(name__in=kept).order_by("pk").values()) == untouched
+    home = services.get(name="Home Assistant")
+    assert (home.category, home.order, home.description) == ("Alltag", 12, "Licht, Sensoren und Geräte")
+    renamed = services.get(url=grafana_url)
+    assert (renamed.name, renamed.category, renamed.order, renamed.description) == (
+        "Diagramme",
+        "Technik",
+        91,
+        "Owner text",
+    )
+    minecraft = services.get(name="Minecraft")
+    assert (minecraft.category, minecraft.description) == ("Medien & Spiele", "Owner server")
+    # The admin's stale-form check filters on the revision it read back.
+    for tile in services.all():
+        assert services.filter(pk=tile.pk, updated_at=tile.updated_at).exists(), tile.name
+
+    after = rows(model, "secondary")
+    migrate("secondary", [before_target])
+    model = migrate("secondary", [target])
+    assert rows(model, "secondary") == after  # The reverse is a no-op and a rerun changes nothing.

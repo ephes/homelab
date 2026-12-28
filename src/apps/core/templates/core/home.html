@@ -4,24 +4,20 @@
 {% block title %}Home - Homelab{% endblock %}
 
 {% block content %}
-<div class="home-header">
-    <h2>Welcome to Homelab</h2>
-    <p>Your personal home infrastructure dashboard</p>
-</div>
-
 {% if services %}
-<div class="service-filter" hidden>
-    <label for="service-filter-input">Filter services</label>
+<div class="service-filter" lang="de" hidden>
+    <label for="service-filter-input">Suchen</label>
     <input type="search" id="service-filter-input" autocomplete="off" spellcheck="false"
            aria-controls="services-grid" aria-describedby="service-filter-hint">
-    <p id="service-filter-hint" class="service-filter-hint">Press <kbd>/</kbd> to focus, <kbd>Esc</kbd> to clear.</p>
+    <p id="service-filter-hint" class="service-filter-hint"><kbd>/</kbd> springt ins Feld, <kbd>Esc</kbd> leert es.</p>
     <p class="service-filter-status" role="status"></p>
 </div>
 <script src="{% static 'core/js/service-filter.js' %}" defer></script>
 {% endif %}
 
 {# The view orders services so that each group's tiles are adjacent. #}
-<div class="service-groups" id="services-grid">
+<p id="new-tab-note" hidden>Öffnet in einem neuen Tab.</p>
+<div class="service-groups" id="services-grid" lang="de">
     {% regroup services by group as service_groups %}
     {% for service_group in service_groups %}
     <section class="service-group" aria-labelledby="service-group-{{ forloop.counter }}">
@@ -38,18 +34,13 @@
                         <i class="fas fa-server" aria-hidden="true"></i>
                     {% endif %}
                 </div>
-                <h3 class="service-name">{{ service.name }}</h3>
+                {# The link covers the whole tile (.tile-link::after). #}
+                <h3 class="service-name">{% if service.url %}<a href="{{ service.url }}" class="tile-link" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-note">{{ service.name }}</a>{% else %}{{ service.name }}{% endif %}</h3>
                 {% if service.description %}
                     <p class="service-description">{{ service.description }}</p>
                 {% endif %}
-                {% if service.url %}
-                    <a href="{{ service.url }}" class="service-link" target="_blank" rel="noopener noreferrer">
-                        Open Service<span class="visually-hidden"> {{ service.name }} (opens in a new tab)</span>
-                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-                    </a>
-                {% endif %}
                 {% if minecraft_control_enabled and service.name == "Minecraft" %}
-                    <form id="minecraft-power" class="minecraft-power" action="{% url 'core:minecraft-power' %}" method="post" lang="de">
+                    <form id="minecraft-power" class="minecraft-power" action="{% url 'core:minecraft-power' %}" method="post">
                         {% csrf_token %}
                         <p role="status">Unbekannt</p>
                         <button type="submit" class="service-link" disabled>Starten</button>
@@ -63,9 +54,9 @@
     </section>
     {% empty %}
     <div class="no-services">
-        <p>No services configured yet.</p>
+        <p>Noch keine Dienste eingetragen.</p>
         {% if user.is_authenticated %}
-            <p><a href="{% url 'admin:core_service_add' %}">Add a service</a></p>
+            <p><a href="{% url 'admin:core_service_add' %}">Dienst hinzufügen</a></p>
         {% endif %}
     </div>
     {% endfor %}

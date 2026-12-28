@@ -78,11 +78,11 @@ def test_add_default_services_includes_opsgate():
 
     opsgate = Service.objects.get(name="OpsGate")
 
-    assert opsgate.description == "Approval queue and audit surface for human-reviewed operator actions"
+    assert opsgate.description == "Freigaben für Eingriffe"
     assert opsgate.url == "https://opsgate.home.xn--wersdrfer-47a.de/"
     assert opsgate.icon == "fas fa-clipboard-check"
     assert opsgate.is_active is True
-    assert opsgate.order == 25
+    assert opsgate.order == 101
 
 
 def test_reseeding_preserves_owner_edits_and_adds_missing_defaults():
@@ -101,7 +101,7 @@ def test_reseeding_preserves_owner_edits_and_adds_missing_defaults():
     call_command("add_default_services", stdout=StringIO())
 
     assert Service.objects.values().get(pk=service.pk) == before
-    assert Service.objects.get(name="Work").order == 30
+    assert Service.objects.get(name="Work").order == 10
 
 
 @pytest.mark.parametrize("owner_logo", [False, True])
@@ -182,7 +182,7 @@ def test_add_default_services_includes_work_app():
     assert work.url == "https://work.home.xn--wersdrfer-47a.de/"
     assert work.icon == "fas fa-tasks"
     assert work.is_active is True
-    assert work.order == 30
+    assert work.order == 10
 
 
 def test_add_default_services_offers_gotosocial_and_omits_retired_tiles(logo_dir):
@@ -194,13 +194,13 @@ def test_add_default_services_offers_gotosocial_and_omits_retired_tiles(logo_dir
     ).exists()
     gotosocial = Service.objects.get(name="GoToSocial")
     assert gotosocial.url == "https://fedi.python-podcast.de/"
-    assert gotosocial.description == "Fediverse server (GoToSocial) for python-podcast.de"
+    assert gotosocial.description == "Fediverse für python-podcast.de"
     assert gotosocial.icon == "fas fa-comment-dots"
     assert gotosocial.is_active is True
-    assert gotosocial.order == 18
+    assert gotosocial.order == 56
 
 
-def test_add_default_services_adds_tiles_after_work_in_order(logo_dir):
+def test_add_default_services_adds_the_later_tiles(logo_dir):
     call_command("add_default_services", stdout=StringIO())
 
     expected = [
@@ -220,15 +220,14 @@ def test_add_default_services_adds_tiles_after_work_in_order(logo_dir):
         ("Projekt Marina", "https://marina-adler.de/"),
         ("Projekt Verfürth (Staging)", "https://verfuehrt.staging.django-cast.com/"),
     ]
-    tiles = list(Service.objects.filter(order__range=(31, 45)).order_by("order"))
+    tiles = [Service.objects.get(name=name) for name, _ in expected]
     assert [(tile.name, tile.url) for tile in tiles] == expected
-    assert [tile.order for tile in tiles] == list(range(31, 46))
     assert all(tile.is_active and tile.description and tile.icon.startswith("fas fa-") for tile in tiles)
     assert all(not tile.logo_file for tile in tiles)
     assert [(tile.description, tile.icon) for tile in tiles[-3:]] == [
-        ("Client project production site for Heis", "fas fa-flask"),
-        ("Client project production site for Marina", "fas fa-flask"),
-        ("Client project staging site for the Verfürth practice", "fas fa-flask"),
+        ("Kundenprojekt, live", "fas fa-flask"),
+        ("Kundenprojekt, live", "fas fa-flask"),
+        ("Kundenprojekt, Testseite", "fas fa-flask"),
     ]
 
 
@@ -807,11 +806,11 @@ def test_add_default_services_offers_rustfs_not_minio(logo_dir):
 
     assert not Service.objects.filter(name="MinIO").exists()
     rustfs = Service.objects.get(name="RustFS")
-    assert rustfs.description == RUSTFS_DESCRIPTION
+    assert rustfs.description == "S3-Speicher, ohne Webseite"
     assert rustfs.url == ""
     assert rustfs.icon == "fas fa-database"
     assert rustfs.is_active is True
-    assert rustfs.order == 8
+    assert rustfs.order == 96
     assert Path(rustfs.logo_file.name).name.startswith("rustfs")
     with rustfs.logo_file.open("rb") as stored:
         assert stored.read() == (LOGOS / "rustfs.png").read_bytes()
@@ -868,24 +867,35 @@ def test_zellij_seed_url_matches_the_removal_migration():
     assert migration.ZELLIJ_URL == "https://zellij.home.xn--wersdrfer-47a.de/"
 
 
-def test_every_seed_matches_its_category_migration():
+def test_every_seed_matches_its_tile_in_the_regrouping_migration():
     from importlib import import_module
 
-    migration = import_module("apps.core.migrations.0026_assign_seed_service_categories")
+    migration = import_module("apps.core.migrations.0029_regroup_dashboard_tiles")
     seeds = add_default_services.Command()._default_services()
+    tiles = {tile[0]: tile for tile in migration.TILES}
 
+    # Logyard is seeded by migration 0014 only.
+    assert {seed["name"] for seed in seeds} == set(tiles) - {"Logyard"}
+    for seed in seeds:
+        _, url, _, category, order, _, description = tiles[seed["name"]]
+        assert (seed["url"], seed["category"], seed["order"], seed["description"]) == (
+            url,
+            category,
+            order,
+            description,
+        ), seed["name"]
+    assert len({tile[4] for tile in migration.TILES}) == len(migration.TILES)
+
+
+def test_regrouped_tiles_continue_the_groups_of_the_earlier_migrations():
+    from importlib import import_module
+
+    assigned = import_module("apps.core.migrations.0026_assign_seed_service_categories")
     health = import_module("apps.core.migrations.0027_add_gesundheit_service").GESUNDHEIT
     applications = import_module("apps.core.migrations.0028_add_bewerbungen_service").BEWERBUNGEN
-    assert health in seeds and applications in seeds
-    for seed in seeds:
-        assert seed["category"], seed["name"]
-        if seed in (health, applications):
-            continue  # Seeded with its category after 0026.
-        if seed["url"]:
-            assert migration.SEED_URL_CATEGORIES[seed["url"]] == seed["category"], seed["name"]
-        else:
-            assert migration.URLLESS_SEED_CATEGORIES[seed["name"]] == seed["category"], seed["name"]
-    assert set(migration.URLLESS_SEED_CATEGORIES) == {seed["name"] for seed in seeds if not seed["url"]}
+    later = {tile["name"]: tile["category"] for tile in (health, applications)}
+    for name, url, category, *_ in import_module("apps.core.migrations.0029_regroup_dashboard_tiles").TILES:
+        assert category == (later.get(name) or assigned.seed_category(url, name)), name
 
 
 def test_migration_0026_matches_seed_urls_and_names_exactly():
@@ -902,23 +912,23 @@ def test_migration_0026_matches_seed_urls_and_names_exactly():
     assert seed_category("", "Jellyfin") is None
 
 
-def test_gesundheit_is_a_link_only_in_home_and_documents(client):
+def test_gesundheit_is_a_link_only_in_alltag(client):
     call_command("add_default_services", stdout=StringIO())
     tile = Service.objects.get(name="Gesundheit")
-    assert tile.category == "Home & Documents"
+    assert tile.category == "Alltag"
     assert tile.url == "https://gesundheit.home.xn--wersdrfer-47a.de/"
     assert tile.icon == "fas fa-heart-pulse" and not tile.logo_file
-    assert tile.is_active and tile.order == 46
+    assert tile.is_active and tile.order == 16
     page = client.get("/").content.decode()
     assert page.count(tile.url) == 1
     assert f'href="{tile.url}"' in page
     assert 'class="fas fa-heart-pulse"' in page
 
 
-def test_bewerbungen_is_a_link_in_home_and_documents(client):
+def test_bewerbungen_is_a_link_in_arbeit(client):
     call_command("add_default_services", stdout=StringIO())
     tile = Service.objects.get(name="Bewerbungen")
-    assert tile.category == "Home & Documents" and tile.is_active and tile.order == 47
+    assert tile.category == "Arbeit" and tile.is_active and tile.order == 31
     page = client.get("/").content.decode()
     assert page.count(f'href="{tile.url}"') == 1
     assert 'class="fas fa-briefcase"' in page
@@ -927,6 +937,6 @@ def test_bewerbungen_is_a_link_in_home_and_documents(client):
 def test_seeded_services_get_their_category(logo_dir):
     call_command("add_default_services", stdout=StringIO())
 
-    assert Service.objects.get(name="Jellyfin").category == "Media & Games"
-    assert Service.objects.get(name="Projekt Heis").category == "Client Projects"
+    assert Service.objects.get(name="Jellyfin").category == "Medien & Spiele"
+    assert Service.objects.get(name="Projekt Heis").category == "Arbeit"
     assert not Service.objects.filter(category="").exists()

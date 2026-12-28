@@ -153,9 +153,10 @@ name), and tiles keep their `order` within the group. Tiles without a category
 (or only whitespace) are listed under **Other**, which always comes last; a
 category literally named `Other` joins that group.
 
-The built-in services use these groups: Home & Documents, Operations,
-Mail & Social, Media & Games, Publishing and Client Projects. The names are a
-matter of taste. To rename a group or move a tile, change the category in the
+The built-in services use these groups, sorted by how often they are opened:
+Alltag (daily), Arbeit (company and client projects), Veröffentlichen
+(publishing), Medien & Spiele and Technik (server tools). The names are a
+matter of taste. Tiles are small, so keep a description to a few words. To rename a group or move a tile, change the category in the
 admin, either on the service page or inline in the service list; renaming a
 group means changing each of its tiles. The list can be filtered by category.
 
@@ -301,6 +302,15 @@ named Gesundheit keep their settings, and reversing the migration retains the ti
 
 Migration `0028_add_bewerbungen_service` does the same for **Bewerbungen** at order 47, a
 link to `https://bewerbung.home.xn--wersdrfer-47a.de/` with a briefcase icon.
+
+Migration `0029_regroup_dashboard_tiles` moves the seeded tiles into the groups
+above, gives them the order of their new place and shortens their
+descriptions. A tile moves only while it has its seed URL (without a URL: its seed
+name) and the group that `0026` to `0028` gave it; a description changes only
+while it is the seeded text. The orders and groups named above for earlier
+migrations are those before this one. Reversing the migration keeps the new
+values. Alltag starts at order 10, Arbeit at 30, Veröffentlichen at 50, Medien &
+Spiele at 70 and Technik at 90.
 
 After copying a missing logo, the command reloads the service under a database
 lock and saves only the logo and revision. Owner edits made during copying are
