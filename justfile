@@ -159,7 +159,6 @@ dns-test:
 dns-status:
     ssh root@macmini.tailde2ec.ts.net "systemctl is-active unbound unbound-blocklist.timer ddns-update.timer ddns-status-endpoint; systemctl status unbound --no-pager | head -5; jq .summary /var/lib/ddns/status.json"
 
-# Test the Traefik route for home.wersdörfer.de and show Traefik's state on macmini
 # Test the Traefik route for home.wersdörfer.de and Traefik's state on macmini
 traefik-test:
     #!/usr/bin/env bash

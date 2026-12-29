@@ -414,7 +414,8 @@ sys.path.insert(0, str(src_dir))
 
 ## Continuous Integration
 
-`.github/workflows/ci.yml` runs on every push, pull request and manual dispatch.
+`.github/workflows/ci.yml` runs only when started by hand (`workflow_dispatch`), not on a push or
+pull request, so run the affected checks locally before pushing.
 It mirrors the local recipes: `just lint` (the pre-commit Ruff hooks over all
 files), `ruff check` and `ruff format --check` on `src tests database_tests` with the locked
 Ruff, and `just test` (`uv run pytest`), plus the dedicated database lanes below. Actions are pinned by commit SHA, the

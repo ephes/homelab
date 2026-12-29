@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Troubleshooting no longer tells you to delete `db.sqlite3` when the database is locked, and its production
+  check runs with the production settings instead of a debug server. The guides also drop an nginx example,
+  shortcuts and a clone button that do not exist here, and say that CI runs only when started by hand.
 - Remove `STATICFILES_STORAGE` and `SECURE_BROWSER_XSS_FILTER` from the settings. Django 5.2 ignores both.
 - Logo copies are no longer part of the repository (`media/` and `src/media/`), and uploads in a development
   checkout are ignored by Git. `add_default_services` takes the built-in logos from the app's static files;

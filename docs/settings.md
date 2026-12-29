@@ -21,12 +21,12 @@ Settings shared across all environments (from `base.py`).
 
 #### SECRET_KEY
 - **Type**: String
-- **Default**: Auto-generated for development
-- **Production**: Must be set via environment variable
+- **Default**: A fixed, publicly known placeholder, for development only
+- **Production**: Must be set via environment variable; production refuses to start without it
 - **Security**: Keep secret, rotate regularly
 
 ```python
-SECRET_KEY = env("DJANGO_SECRET_KEY", default="django-insecure-CHANGEME")
+SECRET_KEY = env("DJANGO_SECRET_KEY", default="django-insecure-CHANGEME-IN-PRODUCTION")
 ```
 
 #### DEBUG
@@ -304,7 +304,7 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@example.com")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@home.wersdoerfer.de")
 ```
 
 ### Logging
@@ -432,7 +432,7 @@ variables.
 | `EMAIL_USE_TLS` | Use TLS for email | `True` |
 | `EMAIL_HOST_USER` | SMTP username | None |
 | `EMAIL_HOST_PASSWORD` | SMTP password | None |
-| `DEFAULT_FROM_EMAIL` | Default sender address | `noreply@example.com` |
+| `DEFAULT_FROM_EMAIL` | Default sender address | `noreply@home.wersdoerfer.de` |
 
 ## Custom Settings
 
@@ -441,9 +441,6 @@ variables.
 ```python
 # Admin URL (for security through obscurity)
 ADMIN_URL = env("DJANGO_ADMIN_URL", default="admin/")
-
-# Custom app settings
-HOMELAB_FEATURE_X = env.bool("HOMELAB_FEATURE_X", default=False)
 ```
 
 ### Adding New Settings

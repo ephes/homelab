@@ -13,12 +13,10 @@ just manage runserver 8001
 ```bash
 # Missing tables
 just db-migrate
-
-# Database locked
-rm db.sqlite3
-just db-migrate
-just createsuperuser
 ```
+
+For `database is locked`, see [Database Locked](#database-locked). Never delete
+`db.sqlite3` for that: it holds every tile, account and history entry.
 
 ### Static Files Not Loading
 ```bash
@@ -44,26 +42,39 @@ uv sync
 sudo systemctl status homelab
 sudo journalctl -u homelab -n 50
 
-# Test manually
+# Check the configuration by hand, as the service user and with the production settings
 cd /home/homelab/site
-.venv/bin/python manage.py runserver
+sudo -u homelab env DJANGO_SETTINGS_MODULE=config.settings.production .venv/bin/python manage.py check
 ```
+
+Without `DJANGO_SETTINGS_MODULE`, `manage.py` uses the local settings with debug mode on.
+Run as root, it can leave files behind that the service cannot write.
 
 ### 500 Errors
 1. Check logs: `sudo journalctl -u homelab -f`
 2. Verify `ALLOWED_HOSTS` includes your domain
 3. Ensure the service runs `config.settings.production` (`DEBUG` is always off there)
-4. Run `just manage check --deploy`
+4. Run `manage.py check --deploy` on macmini as shown above
 
 ### Database Locked
+SQLite allows one writer at a time. A request waits 5 seconds for the lock and then fails
+with `database is locked`; nothing is damaged, so try again first. If it persists, find
+the process that keeps the database open for writing and end that command:
+
 ```bash
-# Enable WAL mode
-sqlite3 db.sqlite3 "PRAGMA journal_mode=WAL;"
+sudo fuser -v /home/homelab/site/db.sqlite3
 ```
+
+Do not delete the database. If it is really damaged, restore a backup from ops-control
+(`just restore homelab`).
 
 ## Admin Issues
 
 ### Can't Login
+After several failed attempts, wait 15 minutes first: the login is refused until then even
+with the correct password (see [failed-login limit](admin.md#failed-login-limit)). To set a
+new password, run `just manage changepassword admin`. To restore admin rights:
+
 ```bash
 just manage shell
 >>> from django.contrib.auth.models import User
@@ -73,10 +84,13 @@ just manage shell
 >>> u.save()
 ```
 
+On macmini, run both through `manage.py` as shown under
+[Service Won't Start](#service-won-t-start).
+
 ### Missing Styles
 ```bash
 just collectstatic
-# Check nginx/caddy serves /static/
+# Whitenoise serves /static/ and reads the file list at startup: restart the app
 ```
 
 ## Quick Fixes

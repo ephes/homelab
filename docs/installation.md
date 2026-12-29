@@ -66,7 +66,7 @@ Key environment variables:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DJANGO_SECRET_KEY` | Secret key for Django | Auto-generated |
+| `DJANGO_SECRET_KEY` | Secret key for Django | Insecure placeholder; required in production |
 | `DATABASE_URL` | Database connection | `sqlite:///db.sqlite3` |
 | `DJANGO_ALLOWED_HOSTS` | Allowed hostnames (production settings) | `home.wersdoerfer.de` |
 
@@ -147,5 +147,5 @@ just db-migrate
 If you encounter issues:
 
 1. Check the [Troubleshooting Guide](troubleshooting.md)
-2. Review the logs in `logs/`
+2. Read the output of `just dev`; in production, `just logs`
 3. Open an issue on the repository

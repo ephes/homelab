@@ -113,7 +113,7 @@ Features:
 | Description | Detailed information | "Personal cloud storage and file sync" |
 | URL | Full service URL | "https://cloud.example.com" |
 | Icon | Font Awesome class | "fas fa-cloud" |
-| Category | Dashboard group heading (empty: "Sonstiges") | "Media & Games" |
+| Category | Dashboard group heading (empty: "Sonstiges") | "Medien & Spiele" |
 | Is active | Show on dashboard | ✓ Checked |
 | Order | Display position | 10 |
 
@@ -357,16 +357,13 @@ admin.site.index_title = "Welcome to Homelab Admin"
 
 ### Keyboard Shortcuts
 
-- `Alt + A` - Add new item
-- `Alt + S` - Save
 - `Enter` - Submit forms
 - `Tab` - Navigate fields
 
 ### Quick Actions
 
-1. **Clone a service**: Save as new
-2. **Preview changes**: Save and continue editing
-3. **History**: View change history for any object
+1. **Preview changes**: Save and continue editing
+2. **History**: View change history for any object
 
 ### Power User Features
 
@@ -394,14 +391,9 @@ importing the fixture and logos without overwriting existing files.
 
 ### Restricting Admin Access
 
-Add to nginx configuration:
-```nginx
-location /admin/ {
-    allow 192.168.1.0/24;  # Local network only
-    deny all;
-    proxy_pass http://localhost:8001;
-}
-```
+Traefik is the only proxy in front of the app. Its route is rendered by ops-deploy and
+already asks every client outside the LAN and the tailnet for the shared basic-auth
+credentials, also for `/admin/`; see [Traefik authentication](traefik-auth.md).
 
 ## Troubleshooting
 
