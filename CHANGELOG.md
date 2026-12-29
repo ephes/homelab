@@ -7,6 +7,9 @@
   end in a conflict.
 - Tiles without a category appear under "Sonstiges" instead of "Other" on the German start page
   (migration 0030 updates only the help text of the field).
+- On a phone the navigation of a signed-in user moves below the title instead of squeezing its labels
+  against it. Grey text and the link on the empty start page now meet the WCAG AA contrast of 4.5:1,
+  and screen readers get the new-tab note marked as German.
 - Show the start page as compact tiles that are links as a whole, two beside each other on a phone and
   five on a wide screen, instead of large cards with an "Open Service" button. The page is in German now.
 - Group the built-in tiles by use: Alltag, Arbeit, Veröffentlichen, Medien & Spiele and Technik, with short

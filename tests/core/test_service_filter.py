@@ -83,7 +83,7 @@ def test_each_service_link_has_a_unique_accessible_name_and_no_opener(client):
         assert link["attrs"]["target"] == "_blank"
         assert link["attrs"]["rel"] == "noopener noreferrer"
         assert link["attrs"]["aria-describedby"] == "new-tab-note"
-    assert '<p id="new-tab-note" hidden>Öffnet in einem neuen Tab.</p>' in content
+    assert '<p id="new-tab-note" lang="de" hidden>Öffnet in einem neuen Tab.</p>' in content
 
 
 def test_filter_script_behaviour():

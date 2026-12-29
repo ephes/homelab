@@ -16,7 +16,7 @@
 {% endif %}
 
 {# The view orders services so that each group's tiles are adjacent. #}
-<p id="new-tab-note" hidden>Öffnet in einem neuen Tab.</p>
+<p id="new-tab-note" lang="de" hidden>Öffnet in einem neuen Tab.</p>
 <div class="service-groups" id="services-grid" lang="de">
     {% regroup services by group as service_groups %}
     {% for service_group in service_groups %}
