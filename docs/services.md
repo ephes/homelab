@@ -233,7 +233,7 @@ existing service, stays hidden across deploys. The seed entry is unchanged, so o
 fresh installation would create it (active).
 MinIO was retired on 2026-11-17; RustFS on Fractal is the only S3 store. The seed
 entry `MinIO` is replaced by `RustFS` (logo `rustfs.png`, icon `fas fa-database`,
-no link: RustFS runs without a web console, so the description names the S3 API
+no link: RustFS runs without a web console; the S3 API is
 `https://s3.home.xn--wersdrfer-47a.de/`, LAN and Tailnet only). Migration
 `0018_replace_minio_with_rustfs` turns an installed MinIO tile into the RustFS tile,
 narrowly guarded: only a tile named `MinIO` that still links to the retired console
@@ -316,10 +316,8 @@ After copying a missing logo, the command reloads the service under a database
 lock and saves only the logo and revision. Owner edits made during copying are
 preserved. If another writer has supplied a logo, that logo wins and the command
 removes only its own unused allocation (reporting any cleanup failure).
-Rows created by historical data migrations are existing services too. A fresh migrated
-installation may retain older ordering (SnappyMail 6, Graphyard 23, Grafana 24),
-rather than the command's current 7, 24, 25. Rerunning the command does not reconcile
-these values. Corrections to existing defaults require an explicit, narrowly guarded
+Rows created by historical data migrations are existing services too; since
+migration `0029` a fresh installation has the command's groups and order. Corrections to existing defaults require an explicit, narrowly guarded
 data migration that preserves owner edits, or an owner edit in the admin; changing
 the seed list alone only affects newly created rows.
 

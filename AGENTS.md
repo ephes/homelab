@@ -91,8 +91,7 @@ Traefik routes by hostname. To add a service (e.g. `webmail.home.wersdörfer.de`
 `add_default_services` creates missing rows and fills missing logos; it preserves all existing
 fields, including rows seeded by historical migrations. Changing an existing entry in the
 command does not update installed services. Such corrections need an explicit data migration
-guarded to preserve owner edits, or an owner admin edit. Historical migration ordering may
-differ from the current seed list; see `docs/services.md`.
+guarded to preserve owner edits, or an owner admin edit; see `docs/services.md`.
 
 DNS details:
 
