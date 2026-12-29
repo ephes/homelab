@@ -11,15 +11,15 @@ from .client_addresses import canonical_ip, client_address, is_tailscale
 from .models import Service
 
 FORWARDED_FOR_PREVIEW_LENGTH = 256
-UNCATEGORIZED_GROUP = "Other"
+UNCATEGORIZED_GROUP = "Sonstiges"
 
 
 def group_services(services):
     """Order tiles for ``{% regroup services by group %}``.
 
-    Each tile gets a ``group`` attribute: its category, or "Other" when it has
+    Each tile gets a ``group`` attribute: its category, or "Sonstiges" when it has
     none. Groups appear in the order of their first tile (by order, then name),
-    "Other" always last; tiles keep their order within a group.
+    "Sonstiges" always last; tiles keep their order within a group.
     """
     groups: dict[str, list] = {}
     for service in services:

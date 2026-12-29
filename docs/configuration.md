@@ -53,7 +53,7 @@ Add services via admin panel with:
 - **Name**: Service display name
 - **URL**: Full URL (include https://)
 - **Icon**: Font Awesome class (e.g., `fas fa-cloud`)
-- **Category**: Dashboard group heading (empty: "Other")
+- **Category**: Dashboard group heading (empty: "Sonstiges")
 - **Order**: Display position (lower = first)
 
 Common icons:

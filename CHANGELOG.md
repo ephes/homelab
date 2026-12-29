@@ -5,6 +5,8 @@
 - Editing one row in the admin's service list saves only that row. Before, every save rewrote all rows,
   reported all of them as changed, added a history entry to each and made every other open service form
   end in a conflict.
+- Tiles without a category appear under "Sonstiges" instead of "Other" on the German start page
+  (migration 0030 updates only the help text of the field).
 - Show the start page as compact tiles that are links as a whole, two beside each other on a phone and
   five on a wide screen, instead of large cards with an "Open Service" button. The page is in German now.
 - Group the built-in tiles by use: Alltag, Arbeit, Veröffentlichen, Medien & Spiele and Technik, with short

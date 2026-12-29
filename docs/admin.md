@@ -113,7 +113,7 @@ Features:
 | Description | Detailed information | "Personal cloud storage and file sync" |
 | URL | Full service URL | "https://cloud.example.com" |
 | Icon | Font Awesome class | "fas fa-cloud" |
-| Category | Dashboard group heading (empty: "Other") | "Media & Games" |
+| Category | Dashboard group heading (empty: "Sonstiges") | "Media & Games" |
 | Is active | Show on dashboard | ✓ Checked |
 | Order | Display position | 10 |
 

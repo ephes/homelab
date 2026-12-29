@@ -24,7 +24,7 @@ class Service(models.Model):
         blank=True,
         default="",
         db_default="",
-        help_text="Dashboard group heading. Tiles without one are listed under “Other”.",
+        help_text="Dashboard group heading. Tiles without one are listed under “Sonstiges”.",
     )
     is_active = models.BooleanField(default=True)
     order = models.IntegerField(default=0, help_text="Display order (lower numbers appear first)")

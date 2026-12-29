@@ -133,14 +133,14 @@ def test_home_view_groups_tiles_by_category_in_order_of_their_first_tile(client)
     Service.objects.create(name="Owner tile", order=0)
     Service.objects.create(name="Nyxmon", category="Operations", order=2)
     Service.objects.create(name="Paperless", category="Home", order=4)
-    Service.objects.create(name="Explicit other", category="Other", order=5)
+    Service.objects.create(name="Explicit other", category="Sonstiges", order=5)
     Service.objects.create(name="Blank", category="  ", order=6)
     Service.objects.create(name="Retired", category="Retired group", is_active=False)
 
     assert rendered_groups(client) == [
         ("Home", ["Home Assistant", "Paperless"]),
         ("Operations", ["Nyxmon", "Grafana"]),
-        ("Other", ["Owner tile", "Explicit other", "Blank"]),
+        ("Sonstiges", ["Owner tile", "Explicit other", "Blank"]),
     ]
 
 

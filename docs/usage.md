@@ -54,7 +54,7 @@ the colors in `style.css`.
    - **Name**: Service name
    - **URL**: Full URL with https://
    - **Icon**: Font Awesome class
-   - **Category**: Dashboard group heading (empty: "Other")
+   - **Category**: Dashboard group heading (empty: "Sonstiges")
    - **Order**: Display position
 
 ### Service Organization

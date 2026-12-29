@@ -91,7 +91,7 @@ class Service(models.Model):
 | url | URL | No | Full URL including protocol |
 | logo_file | File | No | Custom logo image (PNG, JPG, SVG) |
 | icon | String | No | Font Awesome icon class (fallback) |
-| category | String | No | Dashboard group heading (up to 50 characters, empty: "Other") |
+| category | String | No | Dashboard group heading (up to 50 characters, empty: "Sonstiges") |
 | is_active | Boolean | Yes | Show/hide on dashboard |
 | order | Integer | Yes | Sort position (default: 0) |
 
@@ -150,8 +150,8 @@ The dashboard groups tiles under a heading per **Category**. Tiles with the same
 category text form one group (the match is exact, so `Media` and `media` are two
 groups). A group appears at the position of its first tile by `order` (then
 name), and tiles keep their `order` within the group. Tiles without a category
-(or only whitespace) are listed under **Other**, which always comes last; a
-category literally named `Other` joins that group.
+(or only whitespace) are listed under **Sonstiges**, which always comes last; a
+category literally named `Sonstiges` joins that group.
 
 The built-in services use these groups, sorted by how often they are opened:
 Alltag (daily), Arbeit (company and client projects), Veröffentlichen
@@ -286,7 +286,7 @@ GoToSocial URL, or the Heis and Marina staging URLs). Seeds without a URL
 comparison is exact, including case. The migration cannot tell who created a
 tile: an uncategorized tile the owner added with exactly a seed URL joins that
 seed's group, and an uncategorized tile with any other URL stays under
-**Other**. A tile that already has a category keeps it, whatever its URL. Assigned tiles get a
+**Sonstiges**. A tile that already has a category keeps it, whatever its URL. Assigned tiles get a
 new revision stamp, which also replaces the millisecond stamp that migrations
 `0023` and `0024` wrote with the database's `Now()` and that the admin's
 stale-form check could not match. The reverse migration keeps the categories;
