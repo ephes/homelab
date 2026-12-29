@@ -12,7 +12,9 @@ def declarations(selector):
     """Return the declarations of the first rule with exactly this selector."""
     css = re.sub(r"/\*.*?\*/", "", STYLESHEET.read_text(), flags=re.DOTALL)
     body = re.search(rf"(?:^|}})\s*{re.escape(selector)}\s*{{([^}}]*)}}", css).group(1)
-    return {name.strip(): value.strip() for name, value in (line.split(":", 1) for line in body.split(";") if ":" in line)}
+    return {
+        name.strip(): value.strip() for name, value in (line.split(":", 1) for line in body.split(";") if ":" in line)
+    }
 
 
 def color(selector, name):
