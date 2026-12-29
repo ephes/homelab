@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remove `STATICFILES_STORAGE` and `SECURE_BROWSER_XSS_FILTER` from the settings. Django 5.2 ignores both.
 - Logo copies are no longer part of the repository (`media/` and `src/media/`), and uploads in a development
   checkout are ignored by Git. `add_default_services` takes the built-in logos from the app's static files;
   a deploy no longer copies two unused Unifi logos into the production media directory.

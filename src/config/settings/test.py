@@ -37,9 +37,6 @@ MEDIA_ROOT = BASE_DIR / "test_media"  # noqa
 # Management commands inspect committed migrations. Pytest disables migrations
 # with --no-migrations in pytest.ini for its fast database setup.
 
-# Static files
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
-
 # Disable WhiteNoise for tests to avoid warnings about missing staticfiles directory
 MIDDLEWARE = [  # noqa: F405
     m

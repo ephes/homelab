@@ -27,6 +27,3 @@ SHELL_PLUS_PRINT_SQL_TRUNCATE = 1000
 
 # Email Backend
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
-# Static files - use Django's static file serving in development
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
