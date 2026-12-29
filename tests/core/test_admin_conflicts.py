@@ -141,6 +141,33 @@ def test_invalid_list_edit_rerenders_submitted_revisions_and_rejects_corrected_s
     assert list(Service.objects.order_by("pk").values()) == before
 
 
+def test_list_edit_saves_logs_and_restamps_only_the_edited_row(admin_client):
+    from django.contrib.admin.models import LogEntry
+
+    names = ["First", "Second", "Third"]
+    for i, name in enumerate(names):
+        Service.objects.create(name=name, order=i, is_active=False)
+    url = reverse("admin:core_service_changelist")
+    data = {"form-TOTAL_FORMS": "3", "form-INITIAL_FORMS": "3", "_save": "Save"}
+    for i, form in enumerate(admin_client.get(url).context["cl"].formset.forms):
+        data[f"form-{i}-id"] = str(form.instance.pk)
+        data[f"form-{i}-order"] = str(form.instance.order)
+        data[f"form-{i}-original_revision"] = form.initial["original_revision"]
+    data["form-1-order"] = "12"
+    before = {row["name"]: row for row in Service.objects.values()}
+
+    response = admin_client.post(url, data, follow=True)
+
+    assert [str(message) for message in response.context["messages"]] == ["1 Service was changed successfully."]
+    after = {row["name"]: row for row in Service.objects.values()}
+    assert after["Second"]["order"] == 12
+    assert after["Second"]["updated_at"] > before["Second"]["updated_at"]
+    assert (after["First"], after["Third"]) == (before["First"], before["Third"])
+    entry = LogEntry.objects.get()
+    assert entry.object_repr == "Second"
+    assert entry.get_change_message() == "Changed Order."
+
+
 def test_missing_revision_cannot_overwrite_service(admin_client, service):
     response = admin_client.post(
         reverse("admin:core_service_change", args=[service.pk]),

@@ -30,8 +30,16 @@ class DeleteConfirmationConflict(Exception):
 LOGO_SIZE_ERROR = "Logo files must be at most 1 MiB (1,048,576 bytes)."
 
 
+class RevisionField(forms.DateTimeField):
+    """The revision a form was opened with: checked on save, never an edit of its own."""
+
+    def has_changed(self, initial, data):
+        # Otherwise a quick edit saves, logs and restamps every row of the list.
+        return False
+
+
 class ServiceAdminForm(forms.ModelForm):
-    original_revision = forms.DateTimeField(widget=forms.HiddenInput, required=False)
+    original_revision = RevisionField(widget=forms.HiddenInput, required=False)
     write_database: str | None = None
 
     def __init__(self, *args, **kwargs):

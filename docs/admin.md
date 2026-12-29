@@ -128,6 +128,7 @@ Features:
 3. Save changes
 
 **Quick Edit**: In the list view, some fields (category, order, is_active) can be edited inline.
+Only the rows you edited are saved, counted in the message and added to their history.
 
 Change forms and quick edits carry the revision from when the page was opened.
 If another save changed the service, submission shows a conflict with your entered
