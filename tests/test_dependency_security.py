@@ -15,7 +15,7 @@ def test_dependency_security_floors():
     lock = tomllib.loads((ROOT / "uv.lock").read_text())
     versions = {package["name"]: Version(package["version"]) for package in lock["package"]}
     assert versions["django"] in SpecifierSet(">=5.2.20,<5.3")
-    assert versions["soupsieve"] >= Version("4.1")
+    assert versions["soupsieve"] >= Version("4.1.6")
     assert versions["beautifulsoup4"] >= Version("4.15.0")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     django_requirement = next(
