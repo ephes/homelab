@@ -14,7 +14,9 @@ wheels/
 *.log
 db.sqlite3
 db.sqlite3-journal
-# media/  # We want to commit media files for deployment
+# Uploaded logos; the packaged ones are in src/apps/core/static/core/logos/
+/media/
+/src/media/
 staticfiles/
 
 # Environment

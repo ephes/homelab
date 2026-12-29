@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Logo copies are no longer part of the repository (`media/` and `src/media/`), and uploads in a development
+  checkout are ignored by Git. `add_default_services` takes the built-in logos from the app's static files;
+  a deploy no longer copies two unused Unifi logos into the production media directory.
 - Lock sqlparse 0.6.1 and, for the documentation build, docutils 0.23.2 with Sphinx 9.2.0, MyST-Parser 5.2.1
   and Furo 2025.12.19 (CVE-2026-112307, CVE-2026-144963, CVE-2026-144966). The dependency audit is clean again.
 - Editing one row in the admin's service list saves only that row. Before, every save rewrote all rows,
