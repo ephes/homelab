@@ -9,6 +9,7 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.core.models import Service
+from tests.processes import run_child
 
 UNIT = "minecraft-java.service"
 
@@ -184,8 +185,9 @@ def test_power_tile_startup_and_stop_confirmation():
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node.js is required to exercise the Minecraft tile script")
-    version = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10, check=False).stdout
+    version = run_child([node, "--version"]).stdout
     if int(version.lstrip("v").split(".")[0] or 0) < 18:
         pytest.skip("The Minecraft tile script test needs Node.js 18 or newer (node --test)")
 
-    subprocess.run([node, "--test", Path(__file__).with_name("test_minecraft_ui.cjs")], check=True, timeout=10)
+    result = run_child([node, "--test", Path(__file__).with_name("test_minecraft_ui.cjs")])
+    assert result.returncode == 0, result.stdout + result.stderr

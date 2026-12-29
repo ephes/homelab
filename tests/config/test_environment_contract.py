@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from .isolation import REPO_ROOT, load_settings, make_project_root, run_python, settings_module_bootstrap
+from .isolation import REPO_ROOT, load_settings, run_python, settings_module_bootstrap
 
 SETTINGS_DIR = REPO_ROOT / "src" / "config" / "settings"
 ENV_READ = re.compile(r"""\benv(?:\.[a-z_]+)?\(\s*["']([A-Z][A-Z0-9_]*)["']""")
@@ -63,13 +63,11 @@ def test_configuration_doc_only_names_variables_the_settings_read():
     assert names - consumed_variables() == set()
 
 
-def test_documented_production_environment_configures_production(tmp_path):
+def test_documented_production_environment_configures_production(shared_project_root):
     section = markdown_section(REPO_ROOT / "docs" / "configuration.md", "## Production Security")
     documented = fenced_assignments(section)
     assert set(documented) == {"DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DJANGO_SECURE_SSL_REDIRECT"}
-    root = make_project_root(tmp_path)
-
-    settings = load_settings(root, settings_module_bootstrap("config.settings.production"), documented)
+    settings = load_settings(shared_project_root, settings_module_bootstrap("config.settings.production"), documented)
 
     assert settings["SECRET_KEY"] == documented["DJANGO_SECRET_KEY"]
     assert settings["ALLOWED_HOSTS"] == [documented["DJANGO_ALLOWED_HOSTS"]]
@@ -77,11 +75,10 @@ def test_documented_production_environment_configures_production(tmp_path):
     assert settings["DEBUG"] is False
 
 
-def test_ssl_redirect_follows_the_documented_variable(tmp_path):
-    root = make_project_root(tmp_path)
+def test_ssl_redirect_follows_the_documented_variable(shared_project_root):
     env = {"DJANGO_SECRET_KEY": "synthetic-contract-key", "DJANGO_SECURE_SSL_REDIRECT": "False"}
 
-    settings = load_settings(root, settings_module_bootstrap("config.settings.production"), env)
+    settings = load_settings(shared_project_root, settings_module_bootstrap("config.settings.production"), env)
 
     assert settings["SECURE_SSL_REDIRECT"] is False
 
@@ -93,29 +90,25 @@ def test_ssl_redirect_follows_the_documented_variable(tmp_path):
 @pytest.mark.parametrize("variable", ["DEBUG", "DJANGO_DEBUG"])
 @pytest.mark.parametrize("value", ["True", "False"])
 def test_debug_is_decided_by_the_settings_module_not_the_environment(
-    tmp_path, settings_module, expected_debug, variable, value
+    shared_project_root, settings_module, expected_debug, variable, value
 ):
-    root = make_project_root(tmp_path)
     env = {"DJANGO_SECRET_KEY": "synthetic-contract-key", variable: value}
 
-    settings = load_settings(root, settings_module_bootstrap(settings_module), env)
+    settings = load_settings(shared_project_root, settings_module_bootstrap(settings_module), env)
 
     assert settings["DEBUG"] is expected_debug
 
 
-def test_base_settings_never_enable_debug_from_the_environment(tmp_path):
-    root = make_project_root(tmp_path)
-
-    settings = load_settings(root, settings_module_bootstrap("config.settings.base"), {"DEBUG": "True"})
+def test_base_settings_never_enable_debug_from_the_environment(shared_project_root):
+    settings = load_settings(shared_project_root, settings_module_bootstrap("config.settings.base"), {"DEBUG": "True"})
 
     assert settings["DEBUG"] is False
 
 
 @pytest.mark.parametrize("module", ["base", "local", "production", "test"])
-def test_sqlite_transactions_wait_before_admin_reads(tmp_path, module):
-    root = make_project_root(tmp_path)
+def test_sqlite_transactions_wait_before_admin_reads(shared_project_root, module):
     settings = load_settings(
-        root,
+        shared_project_root,
         settings_module_bootstrap(f"config.settings.{module}"),
         {"DJANGO_SECRET_KEY": "synthetic-contract-key", "DATABASE_URL": "sqlite:///synthetic.sqlite3"},
     )
@@ -125,10 +118,11 @@ def test_sqlite_transactions_wait_before_admin_reads(tmp_path, module):
 @pytest.mark.parametrize(
     ("module", "unit"), [("base", ""), ("local", ""), ("test", ""), ("production", "minecraft-java.service")]
 )
-def test_minecraft_defaults(tmp_path, module, unit):
-    root = make_project_root(tmp_path)
+def test_minecraft_defaults(shared_project_root, module, unit):
     settings = load_settings(
-        root, settings_module_bootstrap(f"config.settings.{module}"), {"DJANGO_SECRET_KEY": "synthetic-contract-key"}
+        shared_project_root,
+        settings_module_bootstrap(f"config.settings.{module}"),
+        {"DJANGO_SECRET_KEY": "synthetic-contract-key"},
     )
 
     assert settings["MINECRAFT_CONTROL_UNIT"] == unit
@@ -137,10 +131,9 @@ def test_minecraft_defaults(tmp_path, module, unit):
 
 
 @pytest.mark.parametrize("unit", ["", "minecraft-java@world_2.service"])
-def test_minecraft_environment_overrides_production_defaults(tmp_path, unit):
-    root = make_project_root(tmp_path)
+def test_minecraft_environment_overrides_production_defaults(shared_project_root, unit):
     settings = load_settings(
-        root,
+        shared_project_root,
         settings_module_bootstrap("config.settings.production"),
         {
             "DJANGO_SECRET_KEY": "synthetic-contract-key",
@@ -156,9 +149,9 @@ def test_minecraft_environment_overrides_production_defaults(tmp_path, unit):
 
 
 @pytest.mark.parametrize("unit", ["--option.service", "path/server.service", "minecraft*.service", "minecraft.socket"])
-def test_minecraft_rejects_invalid_unit_settings(tmp_path, unit):
+def test_minecraft_rejects_invalid_unit_settings(shared_project_root, unit):
     result = run_python(
-        make_project_root(tmp_path),
+        shared_project_root,
         "from config.settings import base",
         {"MINECRAFT_CONTROL_UNIT": unit},
     )

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The tests no longer fail because the host is busy: child processes are limited by their own CPU time, and the
+  overlapping admin and login requests wait for events instead of deadlines. The seed-migration lane reverses the
+  migrations once instead of before every test, and the settings tests share one source copy.
 - Troubleshooting no longer tells you to delete `db.sqlite3` when the database is locked, and its production
   check runs with the production settings instead of a debug server. The guides also drop an nginx example,
   shortcuts and a clone button that do not exist here, and say that CI runs only when started by hand.

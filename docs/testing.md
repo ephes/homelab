@@ -368,6 +368,11 @@ def test_service_health_check(mock_get, service):
 
 7. **Independent Tests**: Tests shouldn't depend on each other
 
+8. **No Wall-Clock Limits**: A busy host makes a test slower, not wrong. Start child
+   processes with `tests.processes.run_child`, which limits their CPU time, and wait
+   for events instead of sleeping. Settings tests that only read the source copy share
+   the `shared_project_root` fixture; tests that write into it make their own copy.
+
 ## Debugging Tests
 
 ### Running Tests with Debugging
@@ -601,6 +606,11 @@ holding the winner at its conditional UPDATE until the second request attempts
 its transaction. It requires a saved winner, a visible loser conflict, no mixed
 fields or orphan logos, and no partially saved quick-edit batch. Removing the
 validation transaction or SQLite's `IMMEDIATE` mode breaks this protection.
+The overlap is steered by events, not by time: the tests check that another
+connection is refused the write lock while the winner holds it, and that the
+second request asked for that lock itself (`BEGIN IMMEDIATE`) and received it only
+after the release. There are no deadlines to miss on a busy host. The lane raises
+SQLite's busy timeout from 5 to 600 seconds, which only ends a real deadlock.
 The same lane sends parallel failed admin logins from one address and requires
 that every budget ends exactly at its limit, so concurrent workers cannot
 overrun the login throttle.
@@ -621,5 +631,8 @@ on the secondary alias: exact default-database sentinels must stay unchanged,
 owner-customized rows must retain all fields and primary keys, and newly inserted
 rows must remain on reversal. The historical Open WebUI update is also checked
 for connection-local writes. `python -m pytest` makes the test-only settings
-package importable without changing application paths. Run this command separately
+package importable without changing application paths. The graph is reversed to
+`0001` once; later tests restore that state from an in-memory copy. Every test
+still migrates forward to the newest migration from the rows it left behind.
+Run this command separately
 from the other lanes so each starts with its own fresh test databases.

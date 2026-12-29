@@ -12,6 +12,8 @@ from django.urls import reverse
 
 from apps.core.models import Service
 
+from .overlap import assert_write_lock_is_held, wait_for
+
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
@@ -22,7 +24,7 @@ def test_overlapping_admin_saves_preserve_winner_and_entire_losing_batch(admin_c
     services = [Service.objects.create(name=name, order=i) for i, name in enumerate(["First", "Second"])]
     user_pk = get_user_model().objects.get(username="admin").pk
     first_locked, release_first, second_started = Event(), Event(), Event()
-    second_entered = Event()
+    second_begins = []
     clients = [Client(raise_request_exception=False), Client(raise_request_exception=False)]
     for client in clients:
         client.force_login(get_user_model().objects.get(pk=user_pk))
@@ -63,10 +65,10 @@ def test_overlapping_admin_saves_preserve_winner_and_entire_losing_batch(admin_c
                 second_started.set()
             result = execute(sql, params, many, context)
             if index == 1 and sql.startswith("BEGIN"):
-                second_entered.set()
+                second_begins.append((sql, release_first.is_set()))
             if index == 0 and sql.startswith('UPDATE "core_service" SET "updated_at" ='):
                 first_locked.set()
-                assert release_first.wait(10), "first request was never released"
+                release_first.wait()
             return result
 
         try:
@@ -79,15 +81,17 @@ def test_overlapping_admin_saves_preserve_winner_and_entire_losing_batch(admin_c
     with ThreadPoolExecutor(max_workers=2) as pool:
         first = pool.submit(submit, 0, "winner")
         try:
-            assert first_locked.wait(10), "winner never reached conditional UPDATE"
+            wait_for(first_locked, first)
+            assert_write_lock_is_held()  # Nobody but the winner can hold it yet.
             second = pool.submit(submit, 1, "loser")
-            assert second_started.wait(10), "losing request never attempted its transaction"
-            assert not second_entered.wait(0.2), "loser entered while the winner should hold the write lock"
+            wait_for(second_started, second)
             assert not second.done(), "loser finished before the winner released the lock"
         finally:
             release_first.set()
-        assert first.result(timeout=15)[0] == 302
-        code, body = second.result(timeout=15)
+        assert first.result()[0] == 302
+        code, body = second.result()
+    # The loser asked for the held lock itself and got it only after the release.
+    assert second_begins[0] == ("BEGIN IMMEDIATE", True)
     assert code == 200
     assert "changed since" in body
     services[0].refresh_from_db()
@@ -128,7 +132,8 @@ def test_deletion_waits_for_edit_and_rejects_stale_confirmation(admin_client, mo
     clients = [Client(raise_request_exception=False), Client(raise_request_exception=False)]
     for client in clients:
         client.force_login(get_user_model().objects.get(username="admin"))
-    locked, release, attempted, entered = Event(), Event(), Event(), Event()
+    locked, release, attempted = Event(), Event(), Event()
+    deletion_begins = []
 
     def submit(index, url, data):
         def at_write(execute, sql, params, many, context):
@@ -136,10 +141,10 @@ def test_deletion_waits_for_edit_and_rejects_stale_confirmation(admin_client, mo
                 attempted.set()
             result = execute(sql, params, many, context)
             if index == 1 and sql.startswith("BEGIN"):
-                entered.set()
+                deletion_begins.append((sql, release.is_set()))
             if index == 0 and sql.startswith('UPDATE "core_service" SET "updated_at" ='):
                 locked.set()
-                assert release.wait(10)
+                release.wait()
             return result
 
         try:
@@ -151,15 +156,16 @@ def test_deletion_waits_for_edit_and_rejects_stale_confirmation(admin_client, mo
     with ThreadPoolExecutor(max_workers=2) as pool:
         winner = pool.submit(submit, 0, change_url, edit_data)
         try:
-            assert locked.wait(10)
+            wait_for(locked, winner)
+            assert_write_lock_is_held()  # Nobody but the winner can hold it yet.
             deletion = pool.submit(submit, 1, delete_url, delete_data)
-            assert attempted.wait(10)
-            assert not entered.wait(0.2)
+            wait_for(attempted, deletion)
             assert not deletion.done()
         finally:
             release.set()
-        assert winner.result(timeout=15) == 302
-        assert deletion.result(timeout=15) == 302
+        assert winner.result() == 302
+        assert deletion.result() == 302
+    assert deletion_begins[0] == ("BEGIN IMMEDIATE", True)
     service.refresh_from_db()
     assert service.url == "https://winner.example/"
     assert service.order == 9

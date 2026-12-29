@@ -1,5 +1,7 @@
 """Historical operations must respect the migration connection and row ownership."""
 
+import sqlite3
+
 import pytest
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
@@ -29,12 +31,32 @@ def migrate(alias, targets):
     return executor.loader.project_state(targets).apps.get_model("core", "Service")
 
 
+@pytest.fixture(scope="module")
+def initial_snapshots():
+    snapshots = {}
+    yield snapshots
+    for snapshot in snapshots.values():
+        snapshot.close()
+
+
 @pytest.fixture
-def at_initial(django_db_use_migrations):
+def at_initial(django_db_use_migrations, initial_snapshots):
+    """Both databases at 0001 without rows; migrated forward again afterwards.
+
+    Every test starts from the same state, so the graph is reversed only once and
+    its result restored after that. The way forward starts from the rows each test
+    leaves behind and therefore really runs every time.
+    """
     assert django_db_use_migrations, "Run with --migrations --create-db --ds=database_tests.settings"
     for alias in ("default", "secondary"):
-        model = migrate(alias, [("core", "0001_initial")])
-        model.objects.using(alias).all().delete()
+        connections[alias].ensure_connection()
+        if alias in initial_snapshots:
+            initial_snapshots[alias].backup(connections[alias].connection)
+        else:
+            model = migrate(alias, [("core", "0001_initial")])
+            model.objects.using(alias).all().delete()
+            initial_snapshots[alias] = sqlite3.connect(":memory:")
+            connections[alias].connection.backup(initial_snapshots[alias])
     yield
     for alias in ("default", "secondary"):
         executor = MigrationExecutor(connections[alias])

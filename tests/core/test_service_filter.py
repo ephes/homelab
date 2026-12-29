@@ -1,7 +1,6 @@
 """Dashboard tile filter and accessible service links."""
 
 import shutil
-import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -9,6 +8,7 @@ import pytest
 from django.urls import reverse
 
 from apps.core.models import Service
+from tests.processes import run_child
 
 
 class ServiceLinks(HTMLParser):
@@ -90,8 +90,9 @@ def test_filter_script_behaviour():
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node.js is required to exercise the service filter script")
-    version = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10, check=False).stdout
+    version = run_child([node, "--version"]).stdout
     if int(version.lstrip("v").split(".")[0] or 0) < 18:
         pytest.skip("The service filter script test needs Node.js 18 or newer (node --test)")
 
-    subprocess.run([node, "--test", Path(__file__).with_name("test_service_filter_ui.cjs")], check=True, timeout=10)
+    result = run_child([node, "--test", Path(__file__).with_name("test_service_filter_ui.cjs")])
+    assert result.returncode == 0, result.stdout + result.stderr

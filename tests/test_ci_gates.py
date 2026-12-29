@@ -2,7 +2,6 @@
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -13,6 +12,7 @@ from django.db.migrations.loader import MigrationLoader
 from django.test import override_settings
 
 from tests.config.isolation import make_project_root
+from tests.processes import run_child
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,14 +32,7 @@ def isolated_environment():
 
 
 def run_gate(checkout, *args):
-    return subprocess.run(
-        [sys.executable, "manage.py", *args],
-        cwd=checkout,
-        env=isolated_environment(),
-        text=True,
-        capture_output=True,
-        timeout=30,
-    )
+    return run_child([sys.executable, "manage.py", *args], cwd=checkout, env=isolated_environment())
 
 
 def test_current_system_and_migrations_pass(checkout):
@@ -114,13 +107,10 @@ def test_failing_committed_operation_breaks_applied_migration_lane(checkout):
     )
     drift = run_gate(checkout, "makemigrations", "--check", "--dry-run")
     assert drift.returncode == 0, drift.stdout + drift.stderr
-    result = subprocess.run(
+    result = run_child(
         [sys.executable, "-m", "pytest", "database_tests/test_applied_migrations.py", "--migrations", "--create-db"],
         cwd=checkout,
         env=isolated_environment(),
-        text=True,
-        capture_output=True,
-        timeout=30,
     )
     assert result.returncode == 1, result.stdout + result.stderr
     assert "synthetic migration operation failed" in result.stdout

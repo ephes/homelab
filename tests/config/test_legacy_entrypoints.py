@@ -2,15 +2,10 @@
 
 import pytest
 
-from .isolation import load_settings, make_project_root, run_python
+from .isolation import load_settings, run_python
 
 LEGACY_FIXED_SECRET_PREFIX = "django-insecure-h#5by"
 SYNTHETIC_ENV = {"DJANGO_SECRET_KEY": "synthetic-entrypoint-key"}
-
-
-@pytest.fixture
-def project_root(tmp_path):
-    return make_project_root(tmp_path)
 
 
 def entrypoint_bootstrap(module: str) -> str:
@@ -20,8 +15,8 @@ def entrypoint_bootstrap(module: str) -> str:
 
 
 @pytest.mark.parametrize("module", ["homelab.wsgi", "homelab.asgi", "config.wsgi"])
-def test_entrypoint_without_settings_variable_selects_production(project_root, module):
-    settings = load_settings(project_root, entrypoint_bootstrap(module), SYNTHETIC_ENV)
+def test_entrypoint_without_settings_variable_selects_production(shared_project_root, module):
+    settings = load_settings(shared_project_root, entrypoint_bootstrap(module), SYNTHETIC_ENV)
 
     assert settings["SETTINGS_MODULE"] == "config.settings.production"
     assert settings["DEBUG"] is False
@@ -32,18 +27,18 @@ def test_entrypoint_without_settings_variable_selects_production(project_root, m
 
 
 @pytest.mark.parametrize("module", ["homelab.wsgi", "homelab.asgi"])
-def test_legacy_entrypoint_fails_without_secret_instead_of_using_a_fixed_one(project_root, module):
-    result = run_python(project_root, entrypoint_bootstrap(module))
+def test_legacy_entrypoint_fails_without_secret_instead_of_using_a_fixed_one(shared_project_root, module):
+    result = run_python(shared_project_root, entrypoint_bootstrap(module))
 
     assert result.returncode != 0
     assert "DJANGO_SECRET_KEY" in result.stderr
 
 
 @pytest.mark.parametrize("module", ["homelab.wsgi", "homelab.asgi", "config.wsgi"])
-def test_entrypoint_keeps_explicit_settings_module(project_root, module):
+def test_entrypoint_keeps_explicit_settings_module(shared_project_root, module):
     env = {"DJANGO_SETTINGS_MODULE": "config.settings.test"}
 
-    settings = load_settings(project_root, entrypoint_bootstrap(module), env)
+    settings = load_settings(shared_project_root, entrypoint_bootstrap(module), env)
 
     assert settings["SETTINGS_MODULE"] == "config.settings.test"
     assert settings["DEBUG"] is False
@@ -51,10 +46,10 @@ def test_entrypoint_keeps_explicit_settings_module(project_root, module):
 
 
 @pytest.mark.parametrize("module", ["homelab.wsgi", "homelab.asgi"])
-def test_retired_settings_module_cannot_be_selected(project_root, module):
+def test_retired_settings_module_cannot_be_selected(shared_project_root, module):
     env = {"DJANGO_SETTINGS_MODULE": "homelab.settings", **SYNTHETIC_ENV}
 
-    result = run_python(project_root, entrypoint_bootstrap(module), env)
+    result = run_python(shared_project_root, entrypoint_bootstrap(module), env)
 
     assert result.returncode != 0
     assert "homelab.settings is retired" in result.stderr

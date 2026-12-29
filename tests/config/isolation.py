@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tests.processes import run_child
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 REPORTED_SETTINGS = (
@@ -53,15 +55,7 @@ def make_project_root(tmp_path: Path) -> Path:
 def run_python(root: Path, code: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Run ``code`` in ``root`` with only the given variables exported."""
     process_env = {"PYTHONPATH": str(root / "src"), "PYTHONDONTWRITEBYTECODE": "1", **(env or {})}
-    return subprocess.run(
-        [sys.executable, "-W", "always", "-c", code],
-        cwd=root,
-        env=process_env,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    return run_child([sys.executable, "-W", "always", "-c", code], cwd=root, env=process_env)
 
 
 def load_settings(root: Path, bootstrap: str, env: dict[str, str] | None = None) -> dict:

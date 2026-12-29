@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, override_settings
 from django.urls import reverse
 
-from .isolation import load_settings, make_project_root, settings_module_bootstrap
+from .isolation import load_settings, settings_module_bootstrap
 
 PRODUCTION_ENV = {
     "DJANGO_SECRET_KEY": "test-only-production-key",  # pragma: allowlist secret
@@ -15,9 +15,8 @@ HOST = "home.xn--wersdrfer-47a.de"
 
 
 @pytest.fixture(scope="module")
-def production(tmp_path_factory):
-    root = make_project_root(tmp_path_factory.mktemp("production"))
-    return load_settings(root, settings_module_bootstrap("config.settings.production"), PRODUCTION_ENV)
+def production(shared_project_root):
+    return load_settings(shared_project_root, settings_module_bootstrap("config.settings.production"), PRODUCTION_ENV)
 
 
 def test_production_trusts_no_extra_csrf_origins(production):
