@@ -37,7 +37,7 @@ uv sync
 
 ## Production Issues
 
-### Service Won't Start
+### Service Does Not Start
 ```bash
 sudo systemctl status homelab
 sudo journalctl -u homelab -n 50
@@ -85,7 +85,7 @@ just manage shell
 ```
 
 On macmini, run both through `manage.py` as shown under
-[Service Won't Start](#service-won-t-start).
+[Service Does Not Start](#service-does-not-start).
 
 ### Missing Styles
 ```bash
