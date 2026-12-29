@@ -2,8 +2,14 @@
 Tests for core app views.
 """
 
+import re
+from pathlib import Path
+
 import pytest
 from bs4 import BeautifulSoup
+from django.apps import apps
+from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -275,29 +281,38 @@ class TestConnectionInfoView:
         assert response.context["forwarded_for"] == "100.100.1.1, 8.8.4.4"
 
 
-def test_third_party_assets_are_pinned_by_subresource_integrity(client):
-    """A compromised CDN must not be able to restyle pages or read the logout form's CSRF token."""
-    from html.parser import HTMLParser
+@pytest.mark.django_db
+@pytest.mark.parametrize("url_name", ["core:home", "core:connection-info"])
+def test_pages_load_no_assets_from_other_hosts(client, url_name):
+    """The dashboard must be complete without internet access, and no CDN can restyle it."""
+    page = BeautifulSoup(client.get(reverse(url_name)).content, "html.parser")
 
-    class Assets(HTMLParser):
-        def __init__(self):
-            super().__init__()
-            self.external = []
+    urls = [tag["href"] for tag in page.select("link[href]")]
+    urls += [tag["src"] for tag in page.select("script[src], img[src]")]
+    assert urls
+    for url in urls:
+        assert url.startswith("/") and not url.startswith("//"), url
+        if url.startswith(settings.STATIC_URL):
+            assert finders.find(url.removeprefix(settings.STATIC_URL)), url
 
-        def handle_starttag(self, tag, attrs):
-            attrs = dict(attrs)
-            url = attrs.get("src") if tag == "script" else attrs.get("href") if tag == "link" else None
-            if url and url.startswith(("https://", "http://", "//")):
-                self.external.append(attrs)
 
-    parser = Assets()
-    parser.feed(client.get(reverse("core:home")).content.decode())
+def test_shipped_icon_font_covers_every_icon_in_use():
+    """Icons in the templates and the built-in tiles need their class, their font and the license next to them."""
+    app = Path(apps.get_app_config("core").path)
+    stylesheet = Path(finders.find("core/vendor/fontawesome-6.4.0/css/all.min.css"))
+    css = stylesheet.read_text()
+    fonts = {"fas": "fa-solid-900.woff2", "fab": "fa-brands-400.woff2"}
 
-    assert parser.external, "the page is expected to load Font Awesome from the CDN"
-    for attrs in parser.external:
-        assert (attrs.get("integrity") or "").startswith(("sha384-", "sha512-")), attrs
-        assert attrs.get("crossorigin") == "anonymous", attrs
-        assert attrs.get("referrerpolicy") == "no-referrer", attrs
+    sources = [*app.glob("templates/**/*.html"), *app.glob("management/commands/*.py"), *app.glob("migrations/*.py")]
+    icons = {icon for path in sources for icon in re.findall(r"\b(fa[a-z]) (fa-[a-z0-9-]+)", path.read_text())}
+    assert {style for style, _ in icons} == set(fonts)
+    for _, name in icons:
+        assert re.search(rf"\.{name}:before\b", css), name
+
+    for font in fonts.values():
+        assert f"url(../webfonts/{font})" in css
+        assert (stylesheet.parent.parent / "webfonts" / font).read_bytes()[:4] == b"wOF2"
+    assert "SIL OFL 1.1" in (stylesheet.parent.parent / "LICENSE.txt").read_text()
 
 
 @pytest.mark.django_db

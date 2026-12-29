@@ -74,7 +74,8 @@ the colors in `style.css`.
 | Docker | `fab fa-docker` |
 | Monitoring | `fas fa-chart-line` |
 
-Find more at [fontawesome.com](https://fontawesome.com/icons)
+Find more at [fontawesome.com](https://fontawesome.com/icons). Free solid (`fas`) and brands (`fab`) icons of
+version 6.4.0 work here.
 
 ## Import/Export
 

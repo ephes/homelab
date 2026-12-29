@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Serve the Font Awesome icons from this app instead of cdnjs, so the pages are complete without internet access.
+  Same version (6.4.0) and appearance. Only the solid (`fas`) and brands (`fab`) fonts are included; regular (`far`)
+  icons no longer show. No built-in tile uses one.
 - The tests no longer fail because the host is busy: child processes are limited by their own CPU time, and the
   overlapping admin and login requests wait for events instead of deadlines. The seed-migration lane reverses the
   migrations once instead of before every test, and the settings tests share one source copy.

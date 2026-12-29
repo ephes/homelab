@@ -471,11 +471,21 @@ error. A close failure after a successful scan still marks the inventory incompl
 ### Custom Icons
 
 For services without obvious icons:
-1. Search Font Awesome: https://fontawesome.com/search
+1. Search Font Awesome: https://fontawesome.com/search. Only free icons of version 6.4.0 in the styles solid
+   (`fas`) and brands (`fab`) work here; see [Icon Files](#icon-files)
 2. Use generic alternatives:
    - `fas fa-cog` - Settings/configuration
    - `fas fa-cube` - Generic application
    - `fas fa-external-link-alt` - External service
+
+### Icon Files
+
+The app serves Font Awesome Free itself, so the icons also show without internet access. The files are in
+`src/apps/core/static/core/vendor/fontawesome-6.4.0/`, unchanged from the npm package
+`@fortawesome/fontawesome-free`: the stylesheet, the solid and brands fonts (WOFF2) and the license. The stylesheet
+also names fonts that are not included (regular, v4 compatibility and the TTF variants). To use regular (`far`)
+icons, add `fa-regular-400.woff2` from the same package. For another version, add a directory with the new version
+number, so browsers do not mix old and new files, and change the path in `base.html`.
 
 ## Advanced Management
 
@@ -597,4 +607,4 @@ Check:
 
 - Verify Font Awesome class is correct
 - Check for typos (e.g., `fa-home` vs `fas fa-home`)
-- Ensure Font Awesome version supports the icon
+- Ensure the included Font Awesome version (6.4.0, `fas` and `fab` only) has the icon; see [Icon Files](#icon-files)
