@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Lock sqlparse 0.6.1 and, for the documentation build, docutils 0.23.2 with Sphinx 9.2.0, MyST-Parser 5.2.1
+  and Furo 2025.12.19 (CVE-2026-112307, CVE-2026-144963, CVE-2026-144966). The dependency audit is clean again.
 - Editing one row in the admin's service list saves only that row. Before, every save rewrote all rows,
   reported all of them as changed, added a history entry to each and made every other open service form
   end in a conflict.

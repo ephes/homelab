@@ -78,7 +78,7 @@ git push origin feature/my-feature
 
 - Django Debug Toolbar enabled in development
 - Use `breakpoint()` for debugging
-- Check logs with `just logs`
+- `just dev` logs to the terminal; `just logs` shows the production log
 
 ## Development dependency security
 
@@ -95,6 +95,11 @@ versions. Version 21.14.10 also fixes CVE-2026-113713. These findings affect
 pre-commit environments and live documentation tooling; they are not evidence of a Django request exploit. Application
 requirements and Django's locked version are unchanged. Packaging is shared
 with Gunicorn and is updated to satisfy virtualenv's minimum.
+
+The December 2026 refresh updates sqlparse to 0.6.1 and docutils to 0.23.2 (with Sphinx, MyST-Parser and
+Furo). Sphinx 9.2 needs Python 3.13, so the lock keeps docutils 0.22.4 for Python 3.12: build the
+documentation with 3.13 or newer (`.python-version`). The docutils advisories concern reStructuredText from
+untrusted authors, which this project does not render.
 
 After changing this tooling, run the isolated checks in [Testing](https://github.com/ephes/homelab/blob/main/docs/testing.md)
 and build the documentation with `uv run --frozen sphinx-build -b html docs docs/_build/html`.
