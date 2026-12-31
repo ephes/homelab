@@ -312,6 +312,10 @@ migrations are those before this one. Reversing the migration keeps the new
 values. Alltag starts at order 10, Arbeit at 30, Veröffentlichen at 50, Medien &
 Spiele at 70 and Technik at 90.
 
+**Plausch** (order 20 in Alltag, `plausch.svg`) is newer and needs no migration: `add_default_services`,
+which every deploy runs, creates it. To rename it, change the name in the admin and in the command together,
+otherwise the next deploy adds a second tile under the old name.
+
 After copying a missing logo, the command reloads the service under a database
 lock and saves only the logo and revision. Owner edits made during copying are
 preserved. If another writer has supplied a logo, that logo wins and the command

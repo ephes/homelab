@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a tile for Plausch, the team chat, to Alltag, with a logo of its own.
 - Update dependencies.
 - Serve the Font Awesome icons from this app instead of cdnjs, so the pages are complete without internet access.
   Same version (6.4.0) and appearance. Only the solid (`fas`) and brands (`fab`) fonts are included; regular (`far`)

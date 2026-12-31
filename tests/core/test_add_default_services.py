@@ -874,9 +874,12 @@ def test_every_seed_matches_its_tile_in_the_regrouping_migration():
     seeds = add_default_services.Command()._default_services()
     tiles = {tile[0]: tile for tile in migration.TILES}
 
-    # Logyard is seeded by migration 0014 only.
-    assert {seed["name"] for seed in seeds} == set(tiles) - {"Logyard"}
+    # Logyard is seeded by migration 0014 only, Plausch is newer than the regrouping.
+    assert {seed["name"] for seed in seeds} - {"Plausch"} == set(tiles) - {"Logyard"}
+    assert len({seed["order"] for seed in seeds}) == len(seeds)
     for seed in seeds:
+        if seed["name"] == "Plausch":
+            continue
         _, url, _, category, order, _, description = tiles[seed["name"]]
         assert (seed["url"], seed["category"], seed["order"], seed["description"]) == (
             url,
@@ -932,6 +935,15 @@ def test_bewerbungen_is_a_link_in_arbeit(client):
     page = client.get("/").content.decode()
     assert page.count(f'href="{tile.url}"') == 1
     assert 'class="fas fa-briefcase"' in page
+
+
+def test_plausch_is_a_tile_with_its_own_logo_in_alltag(client, logo_dir):
+    call_command("add_default_services", stdout=StringIO())
+    tile = Service.objects.get(name="Plausch")
+    assert tile.category == "Alltag" and tile.is_active and tile.order == 20
+    assert tile.logo_file.name.endswith("plausch.svg")
+    page = client.get("/").content.decode()
+    assert page.count(f'href="{tile.url}"') == 1
 
 
 def test_seeded_services_get_their_category(logo_dir):

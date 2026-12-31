@@ -142,6 +142,15 @@ class Command(BaseCommand):
                 "order": 19,
                 "category": "Alltag",
             },
+            {
+                "name": "Plausch",
+                "description": "Chat mit Themen, nur mit Einladung",
+                "url": "https://plausch.home.xn--wersdrfer-47a.de/",
+                "icon": "fas fa-comments",
+                "logo_filename": "plausch.svg",
+                "order": 20,
+                "category": "Alltag",
+            },
             # Arbeit
             {
                 "name": "Opaq",

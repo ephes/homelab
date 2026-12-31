@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Plausch logo">
+  <defs>
+    <linearGradient id="plausch-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="104" height="104" rx="24" fill="url(#plausch-bg)"/>
+
+  <!-- The answer, behind -->
+  <path d="M58 50 H88 A10 10 0 0 1 98 60 V78 A10 10 0 0 1 88 88 V99 L76 88 H58 A10 10 0 0 1 48 78 V60 A10 10 0 0 1 58 50 Z" fill="#fde68a"/>
+
+  <!-- The question, in front, with an outline that separates the two -->
+  <path d="M33 24 H69 A11 11 0 0 1 80 35 V55 A11 11 0 0 1 69 66 H47 L33 79 V66 A11 11 0 0 1 22 55 V35 A11 11 0 0 1 33 24 Z" fill="#ffffff" stroke="#0f766e" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="38" cy="45" r="4.5" fill="#0f766e"/>
+  <circle cx="51" cy="45" r="4.5" fill="#0f766e"/>
+  <circle cx="64" cy="45" r="4.5" fill="#0f766e"/>
+</svg>
